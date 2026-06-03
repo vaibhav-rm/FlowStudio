@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'c8.alamy.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
 };
