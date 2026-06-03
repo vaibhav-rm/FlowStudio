@@ -1,14 +1,17 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef } from 'react';
+import { motion, useMotionValue } from 'framer-motion';
 import { Node, Edge } from '@/lib/algorithms';
 import { TruckAnimation } from './TruckAnimation';
+import { TerrainBackground } from './TerrainBackground';
 
 interface NetworkGraphProps {
   nodes: Node[];
   edges: Edge[];
   minCutEdges: Edge[];
   isHeatmap: boolean;
-  time: number;
+  onMoveNode: (id: string, x: number, y: number) => void;
+  onSelectNode: (node: Node) => void;
+  previewRecId: string | null;
 }
 
 export const NetworkGraph: React.FC<NetworkGraphProps> = ({ 
@@ -16,34 +19,53 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   edges, 
   minCutEdges, 
   isHeatmap, 
-  time 
+  onMoveNode,
+  onSelectNode,
+  previewRecId
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const nodeIcons: Record<Node['type'], string> = {
-    'Supplier': '🏢',
-    'Factory': '🏭',
-    'Warehouse': '📦',
-    'Distribution Center': '🚚',
+    'Supplier': '🚢',
+    'Factory': '🏗️',
+    'Warehouse': '🏢',
+    'Distribution Center': '📦',
     'Retail Store': '🏪',
   };
 
+  const nodeColors: Record<Node['type'], string> = {
+    'Supplier': 'bg-sky-100 border-sky-200 text-sky-600',
+    'Factory': 'bg-amber-100 border-amber-200 text-amber-600',
+    'Warehouse': 'bg-indigo-100 border-indigo-200 text-indigo-600',
+    'Distribution Center': 'bg-emerald-100 border-emerald-200 text-emerald-600',
+    'Retail Store': 'bg-rose-100 border-rose-200 text-rose-600',
+  };
+
   return (
-    <div className="relative w-full h-[600px] bg-white/50 rounded-3xl overflow-hidden glass">
-      <svg viewBox="0 0 1000 600" className="w-full h-full">
-        {/* Paths */}
+    <div ref={containerRef} className="relative w-full h-[700px] bg-[#f8fbff] rounded-[2.5rem] overflow-hidden shadow-inner border border-white/40">
+      <TerrainBackground />
+      
+      <svg viewBox="0 0 1000 700" className="w-full h-full relative z-10">
+        {/* Edges */}
         {edges.map(edge => {
-          const source = nodes.find(n => n.id === edge.source)!;
-          const target = nodes.find(n => n.id === edge.target)!;
+          const source = nodes.find(n => n.id === edge.source);
+          const target = nodes.find(n => n.id === edge.target);
+          if (!source || !target) return null;
+
           const utilization = edge.flow ? edge.flow / edge.capacity : 0;
           const isMinCut = minCutEdges.some(me => me.id === edge.id);
+          const isPreviewed = previewRecId === edge.id;
           
-          let strokeColor = '#CBD5E1';
+          let strokeColor = '#e2e8f0';
           if (isHeatmap) {
-            if (utilization > 0.9) strokeColor = '#ef4444';
-            else if (utilization > 0.7) strokeColor = '#f97316';
-            else if (utilization > 0.4) strokeColor = '#eab308';
-            else strokeColor = '#22c55e';
+            if (utilization > 0.9) strokeColor = '#f43f5e';
+            else if (utilization > 0.7) strokeColor = '#f59e0b';
+            else if (utilization > 0.4) strokeColor = '#10b981';
+            else strokeColor = '#3b82f6';
           } else if (isMinCut) {
             strokeColor = '#f43f5e';
+          } else if (isPreviewed) {
+            strokeColor = '#3b82f6';
           }
 
           return (
@@ -54,13 +76,17 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                 x2={target.x}
                 y2={target.y}
                 stroke={strokeColor}
-                strokeWidth={isMinCut ? 6 : 4}
+                strokeWidth={isMinCut ? 6 : (isPreviewed ? 8 : 4)}
                 strokeLinecap="round"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
+                initial={false}
+                animate={{ 
+                  stroke: strokeColor,
+                  strokeWidth: isMinCut ? 6 : (isPreviewed ? 8 : 4),
+                  opacity: isPreviewed ? 0.8 : 1
+                }}
                 className={isMinCut ? 'animate-pulse' : ''}
               />
-              <TruckAnimation edge={edge} source={source} target={target} time={time} />
+              <TruckAnimation edge={edge} source={source} target={target} />
             </g>
           );
         })}
@@ -69,33 +95,37 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         {nodes.map(node => (
           <motion.g
             key={node.id}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            whileHover={{ scale: 1.1 }}
-            className="cursor-pointer"
+            drag
+            dragMomentum={false}
+            onDrag={(e, info) => {
+              // Convert coordinate relative to container
+              const rect = containerRef.current?.getBoundingClientRect();
+              if (rect) {
+                const x = Math.max(20, Math.min(980, node.x + info.delta.x));
+                const y = Math.max(20, Math.min(680, node.y + info.delta.y));
+                onMoveNode(node.id, x, y);
+              }
+            }}
+            initial={false}
+            animate={{ x: node.x, y: node.y }}
+            className="cursor-grab active:cursor-grabbing"
+            onClick={() => onSelectNode(node)}
           >
-            <circle
-              cx={node.x}
-              cy={node.y}
-              r="25"
-              fill={node.type === 'Supplier' ? '#D9F0FF' : node.type === 'Retail Store' ? '#E9E2FF' : '#FAFAFA'}
-              className="shadow-sm stroke-slate-200"
+            <motion.circle
+              r="28"
+              fill="white"
+              className="node-shadow stroke-slate-200"
               strokeWidth="2"
             />
+            <foreignObject x="-28" y="-28" width="56" height="56">
+              <div className={`w-full h-full rounded-full flex items-center justify-center text-2xl ${nodeColors[node.type]} border-2`}>
+                {nodeIcons[node.type]}
+              </div>
+            </foreignObject>
             <text
-              x={node.x}
-              y={node.y}
+              y="45"
               textAnchor="middle"
-              dominantBaseline="central"
-              className="text-xl"
-            >
-              {nodeIcons[node.type]}
-            </text>
-            <text
-              x={node.x}
-              y={node.y + 40}
-              textAnchor="middle"
-              className="text-[10px] font-medium fill-slate-500 uppercase tracking-tighter"
+              className="text-[11px] font-bold fill-slate-500 uppercase tracking-tight pointer-events-none"
             >
               {node.name}
             </text>

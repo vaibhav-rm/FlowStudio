@@ -4,26 +4,26 @@
 
 @layer base {
   :root {
-    --background: 0 0% 98%;
-    --foreground: 220 20% 10%;
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 220 20% 10%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 20% 10%;
-    --primary: 203 100% 93%;
-    --primary-foreground: 203 50% 20%;
-    --secondary: 129 64% 92%;
-    --secondary-foreground: 129 50% 20%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 220 10% 45%;
-    --accent: 255 100% 94%;
-    --accent-foreground: 255 50% 20%;
-    --destructive: 20 100% 92%;
-    --destructive-foreground: 20 50% 20%;
-    --border: 220 15% 90%;
-    --input: 220 15% 90%;
-    --ring: 203 100% 93%;
-    --radius: 1.5rem;
+    --popover-foreground: 222 47% 11%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222 47% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222 47% 11.2%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
+    --radius: 1.25rem;
   }
 }
 
@@ -32,44 +32,58 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body;
+    @apply bg-background text-foreground font-body selection:bg-primary/20;
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-headline;
+    @apply font-headline tracking-tight;
   }
+}
+
+.font-body {
+  font-family: 'Outfit', sans-serif;
+}
+
+.font-headline {
+  font-family: 'Sora', sans-serif;
 }
 
 .glass {
-  @apply bg-white/40 backdrop-blur-xl border border-white/20 shadow-xl;
+  @apply bg-white/60 backdrop-blur-xl border border-white/40 shadow-2xl;
 }
 
-.glass-dark {
-  @apply bg-black/5 backdrop-blur-md border border-black/5;
+.terrain-contour {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.5;
+  opacity: 0.05;
 }
 
-.curved-path {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation: draw 3s forwards ease-in-out;
+.node-shadow {
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.05));
 }
 
-@keyframes draw {
+.truck-glow {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+@keyframes dash {
   to {
     stroke-dashoffset: 0;
   }
 }
 
-.truck-glow {
-  filter: drop-shadow(0 0 8px currentColor);
+.animate-dash {
+  stroke-dasharray: 10;
+  animation: dash 20s linear infinite;
 }
 
-/* Custom Scrollbar for better aesthetics */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 ::-webkit-scrollbar-track {
   @apply bg-transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-primary/40 rounded-full hover:bg-primary/60;
+  @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors;
 }

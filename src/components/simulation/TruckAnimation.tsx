@@ -6,42 +6,62 @@ interface TruckAnimationProps {
   edge: Edge;
   source: Node;
   target: Node;
-  time: number;
 }
 
-export const TruckAnimation: React.FC<TruckAnimationProps> = ({ edge, source, target, time }) => {
+export const TruckAnimation: React.FC<TruckAnimationProps> = ({ edge, source, target }) => {
   const utilization = edge.flow ? edge.flow / edge.capacity : 0;
   const isCongested = utilization > 0.8;
-  const numTrucks = Math.max(1, Math.floor(edge.flow || 0 / 5));
+  const numTrucks = Math.max(1, Math.floor((edge.flow || 0) / 4));
   
-  // Create unique offsets for multiple trucks on the same path
-  const trucks = Array.from({ length: Math.min(numTrucks, 8) }).map((_, i) => i);
+  // Logistics physics: speed depends on congestion
+  const duration = isCongested ? 12 : 5;
+  const trucks = Array.from({ length: Math.min(numTrucks, 10) }).map((_, i) => i);
 
   return (
     <>
-      {trucks.map((i) => (
-        <motion.circle
-          key={`${edge.id}-truck-${i}`}
-          r={isCongested ? 4 : 3}
-          fill={isCongested ? '#FFE6D8' : '#D9F0FF'}
-          className={isCongested ? 'truck-glow stroke-orange-400' : 'stroke-blue-400'}
-          strokeWidth="1"
-          initial={{ offsetDistance: `${(i * 100) / trucks.length}%` }}
-          animate={{
-            offsetDistance: '100%',
-          }}
-          transition={{
-            duration: isCongested ? 10 : 4,
-            repeat: Infinity,
-            ease: "linear",
-            delay: (i * 2) / trucks.length
-          }}
-          style={{
-            offsetPath: `path('M ${source.x} ${source.y} L ${target.x} ${target.y}')`,
-            offsetRotate: 'auto',
-          }}
-        />
-      ))}
+      {trucks.map((i) => {
+        const delay = (i * duration) / trucks.length;
+        return (
+          <motion.g
+            key={`${edge.id}-truck-${i}`}
+            initial={{ offsetDistance: '0%' }}
+            animate={{
+              offsetDistance: '100%',
+            }}
+            transition={{
+              duration: duration,
+              repeat: Infinity,
+              ease: "linear",
+              delay: delay
+            }}
+            style={{
+              offsetPath: `path('M ${source.x} ${source.y} L ${target.x} ${target.y}')`,
+              offsetRotate: 'auto',
+            }}
+          >
+            {/* Truck Icon Body */}
+            <motion.rect
+              width="12"
+              height="6"
+              x="-6"
+              y="-3"
+              rx="1"
+              fill={isCongested ? '#f43f5e' : '#3b82f6'}
+              className={isCongested ? 'truck-glow' : ''}
+              style={{ opacity: 0.9 }}
+            />
+            {/* Cargo Box */}
+            <rect
+              width="8"
+              height="6"
+              x="-6"
+              y="-3"
+              rx="1"
+              fill="rgba(255,255,255,0.3)"
+            />
+          </motion.g>
+        );
+      })}
     </>
   );
 };
