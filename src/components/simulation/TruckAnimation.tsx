@@ -17,13 +17,16 @@ export const TruckAnimation: React.FC<TruckAnimationProps> = ({ edge, source, ta
   const duration = isCongested ? 12 : 5;
   const trucks = Array.from({ length: Math.min(numTrucks, 10) }).map((_, i) => i);
 
+  // Key derived from coordinates ensures animation path string is re-evaluated and reset on move
+  const pathKey = `${source.x}-${source.y}-${target.x}-${target.y}`;
+
   return (
-    <>
+    <g key={pathKey}>
       {trucks.map((i) => {
         const delay = (i * duration) / trucks.length;
         return (
           <motion.g
-            key={`${edge.id}-truck-${i}`}
+            key={`${edge.id}-truck-${i}-${pathKey}`}
             initial={{ offsetDistance: '0%' }}
             animate={{
               offsetDistance: '100%',
@@ -39,7 +42,6 @@ export const TruckAnimation: React.FC<TruckAnimationProps> = ({ edge, source, ta
               offsetRotate: 'auto',
             }}
           >
-            {/* Truck Icon Body */}
             <motion.rect
               width="12"
               height="6"
@@ -50,7 +52,6 @@ export const TruckAnimation: React.FC<TruckAnimationProps> = ({ edge, source, ta
               className={isCongested ? 'truck-glow' : ''}
               style={{ opacity: 0.9 }}
             />
-            {/* Cargo Box */}
             <rect
               width="8"
               height="6"
@@ -62,6 +63,6 @@ export const TruckAnimation: React.FC<TruckAnimationProps> = ({ edge, source, ta
           </motion.g>
         );
       })}
-    </>
+    </g>
   );
 };

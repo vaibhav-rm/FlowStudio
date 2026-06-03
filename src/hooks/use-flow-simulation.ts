@@ -49,16 +49,20 @@ export function useFlowSimulation() {
   }, [edges, previewRecId]);
 
   const flowResults = useMemo(() => {
-    // We analyze the path from Suppliers to Retailers
-    return calculateMaxFlow(nodes, activeEdges, 'S1', 'R2'); 
+    // Dynamically pick sources and sinks for comprehensive analysis
+    const suppliers = nodes.filter(n => n.type === 'Supplier').map(n => n.id);
+    const retailStores = nodes.filter(n => n.type === 'Retail Store').map(n => n.id);
+    
+    // For simplicity of max flow algorithm, we use the first supplier and first retail store
+    // A production version would use virtual source/sink nodes
+    return calculateMaxFlow(nodes, activeEdges, suppliers[0] || 'S1', retailStores[0] || 'R2'); 
   }, [nodes, activeEdges]);
 
-  // Efficiency Gap: The difference between source capacity and current max flow
   const theoreticalPotential = useMemo(() => {
-    return INITIAL_EDGES
-      .filter(e => e.source === 'S1' || e.source === 'S2')
+    return activeEdges
+      .filter(e => nodes.find(n => n.id === e.source)?.type === 'Supplier')
       .reduce((sum, e) => sum + e.capacity, 0);
-  }, []);
+  }, [nodes, activeEdges]);
 
   const efficiencyGap = Math.max(0, theoreticalPotential - flowResults.maxFlow);
 
@@ -70,6 +74,16 @@ export function useFlowSimulation() {
 
   const moveNode = useCallback((nodeId: string, x: number, y: number) => {
     setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, x, y } : n));
+  }, []);
+
+  const addNode = useCallback((node: Omit<Node, 'id'>) => {
+    const id = `node-${Date.now()}`;
+    setNodes(prev => [...prev, { ...node, id }]);
+  }, []);
+
+  const addEdge = useCallback((edge: Omit<Edge, 'id'>) => {
+    const id = `edge-${Date.now()}`;
+    setEdges(prev => [...prev, { ...edge, id }]);
   }, []);
 
   const resetNetwork = useCallback(() => {
@@ -90,9 +104,10 @@ export function useFlowSimulation() {
     for (let i = 1; i <= steps; i++) {
       await new Promise(r => setTimeout(r, 600));
       
-      const currentRes = calculateMaxFlow(nodes, currentEdges, 'S1', 'R2');
+      const suppliers = nodes.filter(n => n.type === 'Supplier').map(n => n.id);
+      const retailStores = nodes.filter(n => n.type === 'Retail Store').map(n => n.id);
+      const currentRes = calculateMaxFlow(nodes, currentEdges, suppliers[0] || 'S1', retailStores[0] || 'R2');
       
-      // Target the current min-cut (bottlenecks)
       currentEdges = currentEdges.map(e => {
         if (currentRes.minCutEdges.some(me => me.id === e.id)) {
           return { ...e, capacity: Math.round(e.capacity * 1.25) };
@@ -104,15 +119,17 @@ export function useFlowSimulation() {
       setOptimizationProgress(Math.floor((i / steps) * 100));
     }
 
-    const finalRes = calculateMaxFlow(nodes, currentEdges, 'S1', 'R2');
+    const suppliers = nodes.filter(n => n.type === 'Supplier').map(n => n.id);
+    const retailStores = nodes.filter(n => n.type === 'Retail Store').map(n => n.id);
+    const finalRes = calculateMaxFlow(nodes, currentEdges, suppliers[0] || 'S1', retailStores[0] || 'R2');
     const finalGap = theoreticalPotential - finalRes.maxFlow;
 
     setIsOptimizing(false);
     setOptimizationStats({
       before: initialFlow,
       after: finalRes.maxFlow,
-      improvement: `${Math.round(((finalRes.maxFlow - initialFlow) / initialFlow) * 100)}%`,
-      gapReduction: `${Math.round(((initialGap - finalGap) / initialGap) * 100)}%`,
+      improvement: `${Math.round(((finalRes.maxFlow - initialFlow) / Math.max(1, initialFlow)) * 100)}%`,
+      gapReduction: `${Math.round(((initialGap - finalGap) / Math.max(1, initialGap)) * 100)}%`,
       bottlenecksRemoved: steps
     });
   }, [nodes, edges, flowResults.maxFlow, theoreticalPotential]);
@@ -128,6 +145,8 @@ export function useFlowSimulation() {
     setIsHeatmap,
     updateEdgeCapacity,
     moveNode,
+    addNode,
+    addEdge,
     setPreviewRecId,
     previewRecId,
     autoOptimize,
