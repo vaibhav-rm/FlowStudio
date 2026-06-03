@@ -1,5 +1,6 @@
-import React, { useRef } from 'react';
-import { motion, useMotionValue } from 'framer-motion';
+
+import React, { useRef, useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { Node, Edge } from '@/lib/algorithms';
 import { TruckAnimation } from './TruckAnimation';
 import { TerrainBackground } from './TerrainBackground';
@@ -24,6 +25,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   previewRecId
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const nodeIcons: Record<Node['type'], string> = {
     'Supplier': '🚢',
@@ -41,8 +47,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     'Retail Store': 'bg-rose-100 border-rose-200 text-rose-600',
   };
 
+  if (!isClient) return <div className="w-full h-[700px] bg-slate-50 rounded-[2.5rem] animate-pulse" />;
+
   return (
-    <div ref={containerRef} className="relative w-full h-[700px] bg-[#f8fbff] rounded-[2.5rem] overflow-hidden shadow-inner border border-white/40">
+    <div ref={containerRef} className="relative w-full h-[700px] bg-[#f8fbff] rounded-[2.5rem] overflow-hidden shadow-2xl border border-white/40 ring-1 ring-slate-200/50">
       <TerrainBackground />
       
       <svg viewBox="0 0 1000 700" className="w-full h-full relative z-10">
@@ -98,11 +106,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             drag
             dragMomentum={false}
             onDrag={(e, info) => {
-              // Convert coordinate relative to container
               const rect = containerRef.current?.getBoundingClientRect();
               if (rect) {
-                const x = Math.max(20, Math.min(980, node.x + info.delta.x));
-                const y = Math.max(20, Math.min(680, node.y + info.delta.y));
+                // Simplified coordinate mapping for SVG viewbox
+                const x = Math.max(50, Math.min(950, node.x + info.delta.x));
+                const y = Math.max(50, Math.min(650, node.y + info.delta.y));
                 onMoveNode(node.id, x, y);
               }
             }}

@@ -1,11 +1,13 @@
+
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowRight, Activity, Zap, BarChart3, 
   Package, LayoutGrid, Maximize2, Settings2,
-  ChevronDown, Layers, Map as MapIcon, HelpCircle
+  ChevronDown, Layers, Map as MapIcon, HelpCircle,
+  Play, RefreshCcw, TrendingUp, Info
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -15,40 +17,228 @@ import { NetworkGraph } from '@/components/simulation/NetworkGraph';
 import { HealthFlower } from '@/components/simulation/HealthFlower';
 import { RecommendationsPanel } from '@/components/simulation/RecommendationsPanel';
 import { useFlowSimulation } from '@/hooks/use-flow-simulation';
+import { Progress } from '@/components/ui/progress';
 
 export default function FlowSenseApp() {
   const [view, setView] = useState<'landing' | 'simulation'>('landing');
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const { 
     nodes, edges, minCutEdges, maxFlow, isHeatmap, setIsHeatmap, 
     updateEdgeCapacity, moveNode, updateNode, addNode, deleteNode,
-    setPreviewRecId, previewRecId
+    setPreviewRecId, previewRecId, autoOptimize, isOptimizing, optimizationProgress,
+    optimizationStats, resetNetwork
   } = useFlowSimulation();
 
   const [selectedNode, setSelectedNode] = useState<any>(null);
 
+  if (!isMounted) return null;
+
   return (
-    <main className="min-h-screen bg-[#f1f5f9] selection:bg-primary/20">
+    <main className="min-h-screen bg-[#f8fafc] selection:bg-primary/20">
       <AnimatePresence mode="wait">
         {view === 'landing' ? (
           <LandingPage key="landing" onStart={() => setView('simulation')} />
         ) : (
-          <SimulationDashboard 
-            key="simulation" 
-            nodes={nodes}
-            edges={edges}
-            minCutEdges={minCutEdges}
-            maxFlow={maxFlow}
-            isHeatmap={isHeatmap}
-            setIsHeatmap={setIsHeatmap}
-            onMoveNode={moveNode}
-            onSelectNode={setSelectedNode}
-            updateEdgeCapacity={updateEdgeCapacity}
-            setPreviewRecId={setPreviewRecId}
-            previewRecId={previewRecId}
-          />
+          <div key="simulation" className="flex flex-col min-h-screen">
+            <SimulationHeader onReset={resetNetwork} />
+            
+            <div className="flex-1 flex flex-col p-6 lg:p-10 gap-8 max-w-[1800px] mx-auto w-full">
+              {/* Main Graph Area - Full Width, No Overlays */}
+              <div className="relative w-full">
+                <NetworkGraph 
+                  nodes={nodes} 
+                  edges={edges} 
+                  minCutEdges={minCutEdges}
+                  isHeatmap={isHeatmap}
+                  onMoveNode={moveNode}
+                  onSelectNode={setSelectedNode}
+                  previewRecId={previewRecId}
+                />
+                
+                {/* Embedded Status Indicators */}
+                <div className="absolute top-6 left-6 flex flex-col gap-2 pointer-events-none">
+                  <Badge className="bg-white/90 backdrop-blur-md text-slate-600 border-none px-4 py-2 rounded-2xl shadow-xl text-xs font-bold pointer-events-auto">
+                    <MapIcon className="w-3 h-3 mr-2" /> Northern Territory Hub
+                  </Badge>
+                  <div className="flex gap-2">
+                    <Badge variant="outline" className="bg-white/60 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase pointer-events-auto">Nodes: {nodes.length}</Badge>
+                    <Badge variant="outline" className="bg-white/60 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase pointer-events-auto">Active Routes: {edges.length}</Badge>
+                  </div>
+                </div>
+
+                {/* Optimization Progress Bar */}
+                {isOptimizing && (
+                  <div className="absolute inset-x-0 bottom-0 p-8 bg-white/40 backdrop-blur-sm rounded-b-[2.5rem]">
+                    <div className="max-w-md mx-auto space-y-2">
+                      <div className="flex justify-between text-xs font-bold uppercase text-primary">
+                        <span>AI Optimization in Progress...</span>
+                        <span>{optimizationProgress}%</span>
+                      </div>
+                      <Progress value={optimizationProgress} className="h-2" />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom Control Dock - Always Visible */}
+              <ControlDock 
+                onAutoOptimize={autoOptimize}
+                isOptimizing={isOptimizing}
+                isHeatmap={isHeatmap}
+                onToggleHeatmap={() => setIsHeatmap(!isHeatmap)}
+              />
+
+              {/* System Hub - Unified Information Panel Below Graph */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Vitals Column */}
+                <Card className="glass p-6 rounded-[2.5rem] border-none shadow-lg">
+                  <h3 className="text-sm font-bold mb-6 flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-primary" /> Network Health
+                  </h3>
+                  <div className="flex flex-col items-center">
+                    <HealthFlower 
+                      efficiency={optimizationStats ? 0.95 : 0.78} 
+                      throughput={maxFlow / 150} 
+                      delays={optimizationStats ? 0.05 : 0.15} 
+                      utilization={0.55} 
+                    />
+                    <div className="grid grid-cols-2 gap-3 w-full mt-6">
+                      <MetricItem label="Throughput" value={maxFlow} />
+                      <MetricItem label="Health Score" value={optimizationStats ? "S" : "A"} color="text-emerald-500" />
+                      <MetricItem label="Efficiency" value={optimizationStats ? "98%" : "88%"} />
+                      <MetricItem label="Active Bottlenecks" value={minCutEdges.length} color={minCutEdges.length > 0 ? "text-rose-500" : "text-emerald-500"} />
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Intelligence Column */}
+                <div className="lg:col-span-2 h-full">
+                  <RecommendationsPanel 
+                    minCutEdges={minCutEdges}
+                    onApply={updateEdgeCapacity}
+                    onPreview={setPreviewRecId}
+                    loading={isOptimizing}
+                    optimizationStats={optimizationStats}
+                  />
+                </div>
+              </div>
+              
+              {/* Detailed Data Accordion (Collapsible) */}
+              <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="analytics" className="border-none">
+                  <AccordionTrigger className="glass rounded-[2rem] px-8 py-4 hover:no-underline font-bold text-slate-600">
+                    <div className="flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4" /> Advanced Simulation Logs & Node Data
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="pt-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                       <Card className="p-6 rounded-3xl border-slate-100 shadow-sm bg-white">
+                         <h4 className="text-xs font-bold uppercase text-slate-400 mb-4">Node Registry</h4>
+                         <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                            {nodes.map(node => (
+                              <div key={node.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl">
+                                <span className="text-sm font-bold text-slate-700">{node.name}</span>
+                                <Badge variant="secondary" className="text-[10px]">{node.type}</Badge>
+                              </div>
+                            ))}
+                         </div>
+                       </Card>
+                       <Card className="p-6 rounded-3xl border-slate-100 shadow-sm bg-white">
+                         <h4 className="text-xs font-bold uppercase text-slate-400 mb-4">Flow Optimization Metrics</h4>
+                         <div className="p-4 bg-indigo-50 rounded-2xl text-indigo-700 text-xs leading-relaxed">
+                           Algorithm: Edmonds-Karp Max Flow <br />
+                           Network Topology: Directed Acyclic Graph <br />
+                           Detection: BFS-based Residual Graph Augmentation <br />
+                           Cut Theory: Min-Cut Theorem
+                         </div>
+                       </Card>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </div>
+          </div>
         )}
       </AnimatePresence>
     </main>
+  );
+}
+
+function MetricItem({ label, value, color = "text-slate-800" }: { label: string, value: string | number, color?: string }) {
+  return (
+    <div className="p-4 bg-slate-50 rounded-3xl text-center">
+      <p className="text-[10px] text-slate-400 font-bold uppercase mb-1">{label}</p>
+      <p className={`text-xl font-headline font-bold ${color}`}>{value}</p>
+    </div>
+  );
+}
+
+function SimulationHeader({ onReset }: { onReset: () => void }) {
+  return (
+    <header className="flex justify-between items-center px-8 py-6 bg-white border-b border-slate-100 sticky top-0 z-50">
+      <div className="flex items-center gap-4">
+        <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center text-white shadow-lg shadow-primary/20">
+          <Layers className="w-6 h-6" />
+        </div>
+        <div>
+          <h1 className="text-xl font-headline font-bold text-slate-900 leading-none mb-1">FlowSense Control Center</h1>
+          <p className="text-xs text-slate-500 font-medium">Logistics Simulation Engine v2.4</p>
+        </div>
+      </div>
+      <div className="flex gap-3">
+         <div className="hidden sm:flex items-center gap-2 bg-slate-50 px-4 py-2 rounded-2xl border border-slate-100 mr-4">
+           <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+           <span className="text-xs font-bold text-slate-600">Simulating Live...</span>
+         </div>
+         <Button variant="outline" size="sm" className="rounded-xl" onClick={onReset}><RefreshCcw className="w-3 h-3 mr-2" /> Reset View</Button>
+         <Button variant="outline" size="icon" className="rounded-xl"><Settings2 className="w-4 h-4" /></Button>
+      </div>
+    </header>
+  );
+}
+
+function ControlDock({ onAutoOptimize, isOptimizing, isHeatmap, onToggleHeatmap }: any) {
+  return (
+    <div className="sticky bottom-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-4xl px-4">
+      <Card className="glass p-4 rounded-[2rem] border-none shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <Button 
+            onClick={onAutoOptimize}
+            disabled={isOptimizing}
+            className="rounded-2xl px-8 h-12 bg-primary text-white font-bold hover:scale-105 transition-all shadow-lg shadow-primary/20"
+          >
+            {isOptimizing ? <RefreshCcw className="w-4 h-4 animate-spin mr-2" /> : <Play className="w-4 h-4 mr-2" />}
+            {isOptimizing ? "Optimizing..." : "Auto Optimize Network"}
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={onToggleHeatmap}
+            className={`rounded-2xl h-12 px-6 font-bold transition-all border-slate-200 ${isHeatmap ? 'bg-indigo-50 text-primary border-primary' : 'bg-white'}`}
+          >
+            <Activity className="w-4 h-4 mr-2" />
+            {isHeatmap ? "Hide Heatmap" : "Show Heatmap"}
+          </Button>
+        </div>
+        
+        <div className="flex items-center gap-6 px-4">
+          <div className="flex flex-col items-center">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Analysis</span>
+            <span className="text-xs font-bold">Real-time</span>
+          </div>
+          <div className="w-px h-8 bg-slate-200" />
+          <div className="flex gap-2">
+             <Button size="icon" variant="ghost" className="rounded-full hover:bg-slate-100"><Maximize2 className="w-4 h-4" /></Button>
+             <Button size="icon" variant="ghost" className="rounded-full hover:bg-slate-100"><Info className="w-4 h-4" /></Button>
+          </div>
+        </div>
+      </Card>
+    </div>
   );
 }
 
@@ -77,7 +267,7 @@ function LandingPage({ onStart }: { onStart: () => void }) {
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="text-9xl font-headline font-bold text-slate-900 tracking-tighter mb-4"
+          className="text-7xl sm:text-9xl font-headline font-bold text-slate-900 tracking-tighter mb-4"
         >
           Flow<span className="text-primary">Sense</span>
         </motion.h1>
@@ -86,7 +276,7 @@ function LandingPage({ onStart }: { onStart: () => void }) {
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.4 }}
-          className="text-3xl font-light text-slate-500 mb-12 max-w-2xl mx-auto leading-relaxed"
+          className="text-xl sm:text-3xl font-light text-slate-500 mb-12 max-w-2xl mx-auto leading-relaxed"
         >
           Visualizing logistics friction with physics-based network intelligence.
         </motion.h2>
@@ -101,7 +291,7 @@ function LandingPage({ onStart }: { onStart: () => void }) {
             size="lg" 
             className="rounded-full px-16 py-10 text-xl font-headline bg-primary text-primary-foreground hover:scale-105 transition-all shadow-2xl hover:shadow-primary/20 border-none group"
           >
-            Launch Operational Hub <ArrowRight className="ml-2 w-6 h-6 group-hover:translate-x-1 transition-transform" />
+            Launch Hub <ArrowRight className="ml-2 w-6 h-6 group-hover:translate-x-1 transition-transform" />
           </Button>
         </motion.div>
       </div>
@@ -120,176 +310,3 @@ function LandingPage({ onStart }: { onStart: () => void }) {
   );
 }
 
-function SimulationDashboard(props: any) {
-  return (
-    <motion.div 
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-8 max-w-[1800px] mx-auto min-h-screen"
-    >
-      <header className="flex justify-between items-center mb-10">
-        <div>
-          <h1 className="text-3xl font-headline font-bold text-slate-900 flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center text-white">
-              <Layers className="w-6 h-6" />
-            </div>
-            Operational Digital Twin
-          </h1>
-          <p className="text-slate-500 font-medium ml-13">Regional Supply Chain Topology</p>
-        </div>
-        <div className="flex gap-4">
-           <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-             <span className="text-xs font-bold text-slate-600">Live Simulation</span>
-           </div>
-           <Button variant="outline" className="rounded-2xl glass hover:bg-white transition-all"><Settings2 className="w-4 h-4 mr-2" /> Global Config</Button>
-           <Button variant="outline" className="rounded-2xl glass hover:bg-white transition-all"><HelpCircle className="w-4 h-4" /></Button>
-        </div>
-      </header>
-
-      <div className="grid grid-cols-12 gap-8 items-start">
-        {/* Left Control Panel */}
-        <aside className="col-span-12 lg:col-span-3 space-y-6">
-          <Card className="glass p-6 rounded-[2.5rem] border-none">
-            <Accordion type="single" collapsible defaultValue="vitals">
-              <AccordionItem value="vitals" className="border-none">
-                <AccordionTrigger className="hover:no-underline py-0">
-                  <h3 className="text-sm font-bold flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-primary" /> Network Vitals
-                  </h3>
-                </AccordionTrigger>
-                <AccordionContent className="pt-6">
-                  <div className="flex flex-col items-center">
-                    <HealthFlower 
-                      efficiency={0.88} 
-                      throughput={props.maxFlow / 150} 
-                      delays={0.15} 
-                      utilization={0.55} 
-                    />
-                    <div className="grid grid-cols-2 gap-3 w-full mt-6">
-                      <div className="p-4 bg-slate-50 rounded-3xl text-center">
-                        <p className="text-[10px] text-slate-400 font-bold uppercase mb-1">Max Flow</p>
-                        <p className="text-xl font-headline font-bold text-slate-800">{props.maxFlow}</p>
-                      </div>
-                      <div className="p-4 bg-slate-50 rounded-3xl text-center">
-                        <p className="text-[10px] text-slate-400 font-bold uppercase mb-1">Health Score</p>
-                        <p className="text-xl font-headline font-bold text-emerald-500">A+</p>
-                      </div>
-                    </div>
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="controls" className="border-none pt-4">
-                <AccordionTrigger className="hover:no-underline py-0">
-                  <h3 className="text-sm font-bold flex items-center gap-2">
-                    <Settings2 className="w-4 h-4 text-primary" /> Display Settings
-                  </h3>
-                </AccordionTrigger>
-                <AccordionContent className="pt-6">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl">
-                      <span className="text-xs font-bold text-slate-600">Congestion Heatmap</span>
-                      <Button 
-                        size="sm" 
-                        variant={props.isHeatmap ? "default" : "outline"}
-                        onClick={() => props.setIsHeatmap(!props.isHeatmap)}
-                        className="rounded-xl h-8 text-[10px] font-bold uppercase"
-                      >
-                        {props.isHeatmap ? "Active" : "Disabled"}
-                      </Button>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl">
-                      <span className="text-xs font-bold text-slate-600">Show Terrain Map</span>
-                      <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none">ON</Badge>
-                    </div>
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          </Card>
-
-          <Card className="glass p-6 rounded-[2.5rem] border-none">
-            <h3 className="text-sm font-bold mb-6 flex items-center gap-2">
-              <LayoutGrid className="w-4 h-4 text-primary" /> Regional Nodes
-            </h3>
-            <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
-              {props.nodes.map((node: any) => (
-                <div 
-                  key={node.id} 
-                  className="flex items-center justify-between p-3 bg-white/40 rounded-2xl hover:bg-white/80 transition-all cursor-pointer group"
-                  onClick={() => props.onSelectNode(node)}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg opacity-80">{node.type === 'Supplier' ? '🏢' : node.type === 'Retail Store' ? '🏪' : '📦'}</span>
-                    <div>
-                      <p className="text-xs font-bold text-slate-800">{node.name}</p>
-                      <p className="text-[10px] text-slate-400 font-bold uppercase">{node.type}</p>
-                    </div>
-                  </div>
-                  <Maximize2 className="w-3 h-3 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-              ))}
-            </div>
-          </Card>
-        </aside>
-
-        {/* Center Canvas */}
-        <section className="col-span-12 lg:col-span-6 space-y-6">
-          <div className="relative">
-            <NetworkGraph 
-              nodes={props.nodes} 
-              edges={props.edges} 
-              minCutEdges={props.minCutEdges}
-              isHeatmap={props.isHeatmap}
-              onMoveNode={props.onMoveNode}
-              onSelectNode={props.onSelectNode}
-              previewRecId={props.previewRecId}
-            />
-            
-            <div className="absolute top-6 left-6 flex flex-col gap-2">
-              <Badge className="bg-white/80 backdrop-blur-md text-slate-600 border-none px-4 py-2 rounded-2xl shadow-sm text-xs font-bold">
-                <MapIcon className="w-3 h-3 mr-2" /> Northern Territory Canvas
-              </Badge>
-              <div className="flex gap-2">
-                <Badge variant="outline" className="bg-white/40 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase">Nodes: {props.nodes.length}</Badge>
-                <Badge variant="outline" className="bg-white/40 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase">Edges: {props.edges.length}</Badge>
-              </div>
-            </div>
-
-            <div className="absolute bottom-6 left-6 right-6 grid grid-cols-4 gap-4">
-              <StatCard label="In Transit" value="1,402" icon={<Package className="w-4 h-4 text-blue-500" />} />
-              <StatCard label="Avg Efficiency" value="94.2%" icon={<Activity className="w-4 h-4 text-emerald-500" />} />
-              <StatCard label="Active Bottlenecks" value={props.minCutEdges.length} icon={<Zap className="w-4 h-4 text-rose-500" />} />
-              <StatCard label="Flow Velocity" value="88 km/h" icon={<BarChart3 className="w-4 h-4 text-indigo-500" />} />
-            </div>
-          </div>
-        </section>
-
-        {/* Right Intelligence Panel */}
-        <aside className="col-span-12 lg:col-span-3 h-full">
-          <RecommendationsPanel 
-            minCutEdges={props.minCutEdges}
-            onApply={props.updateEdgeCapacity}
-            onPreview={props.setPreviewRecId}
-            loading={false}
-          />
-        </aside>
-      </div>
-    </motion.div>
-  );
-}
-
-function StatCard({ label, value, icon }: { label: string, value: string | number, icon: React.ReactNode }) {
-  return (
-    <div className="bg-white/60 backdrop-blur-md border border-white/60 p-4 rounded-3xl shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-white rounded-xl shadow-sm">{icon}</div>
-        <div>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{label}</p>
-          <p className="text-lg font-headline font-bold text-slate-800 leading-none">{value}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
