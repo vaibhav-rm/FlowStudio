@@ -6,7 +6,7 @@ import {
   ArrowRight, Activity, Zap, BarChart3, 
   Layers, Map as MapIcon, 
   Play, RefreshCcw, Settings2, Info, Maximize2,
-  ChevronRight, Lightbulb, Menu
+  Lightbulb, Package
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,11 +18,12 @@ import { RecommendationsPanel } from '@/components/simulation/RecommendationsPan
 import { AppSidebar } from '@/components/simulation/AppSidebar';
 import { useFlowSimulation } from '@/hooks/use-flow-simulation';
 import { Progress } from '@/components/ui/progress';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 
 export default function FlowSenseApp() {
   const [view, setView] = useState<'landing' | 'simulation'>('landing');
   const [isMounted, setIsMounted] = useState(false);
+  const [isNavOpen, setIsNavOpen] = useState(false);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -35,168 +36,178 @@ export default function FlowSenseApp() {
     optimizationStats, resetNetwork
   } = useFlowSimulation();
 
-  const [selectedNode, setSelectedNode] = useState<any>(null);
-
   if (!isMounted) return null;
 
   return (
-    <SidebarProvider>
-      <main className="min-h-screen bg-[#f8fafc] selection:bg-primary/20 flex w-full">
-        <AnimatePresence mode="wait">
-          {view === 'landing' ? (
-            <LandingPage key="landing" onStart={() => setView('simulation')} />
-          ) : (
-            <div key="simulation" className="flex flex-1 flex-col min-h-screen">
-              <AppSidebar 
-                nodes={nodes} 
-                edges={edges} 
-                onAddNode={addNode} 
-                onAddEdge={addEdge}
-                onSelectNode={(nodeId) => {
-                  const node = nodes.find(n => n.id === nodeId);
-                  if (node) setSelectedNode(node);
-                }}
-              />
-              
-              <SimulationHeader onReset={resetNetwork} />
-              
-              <div className="flex-1 flex flex-col p-6 lg:p-10 gap-8 max-w-[1800px] mx-auto w-full relative">
-                {/* Main Graph Area */}
-                <div className="relative w-full">
-                  <NetworkGraph 
-                    nodes={nodes} 
-                    edges={edges} 
-                    minCutEdges={minCutEdges}
-                    isHeatmap={isHeatmap}
-                    onMoveNode={moveNode}
-                    onSelectNode={setSelectedNode}
-                    previewRecId={previewRecId}
-                  />
-                  
-                  {/* Embedded Status Indicators */}
-                  <div className="absolute top-6 left-6 flex flex-col gap-2 pointer-events-none z-20">
-                    <Badge className="bg-white/90 backdrop-blur-md text-slate-600 border-none px-4 py-2 rounded-2xl shadow-xl text-xs font-bold pointer-events-auto">
-                      <MapIcon className="w-3 h-3 mr-2" /> Global Logistics Grid
-                    </Badge>
-                    <div className="flex gap-2">
-                      <Badge variant="outline" className="bg-white/60 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase pointer-events-auto">Nodes: {nodes.length}</Badge>
-                      <Badge variant="outline" className="bg-white/60 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase pointer-events-auto">Routes: {edges.length}</Badge>
-                    </div>
-                  </div>
-
-                  {/* Optimization Overlay */}
-                  {isOptimizing && (
-                    <div className="absolute inset-0 z-40 bg-white/10 backdrop-blur-[2px] rounded-[2.5rem] flex items-end p-12 pointer-events-none">
-                      <motion.div 
-                        initial={{ y: 20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        className="w-full max-w-xl mx-auto glass p-8 rounded-[2rem] shadow-2xl pointer-events-auto"
-                      >
-                        <div className="flex justify-between text-xs font-bold uppercase text-primary mb-3">
-                          <span className="flex items-center gap-2"><RefreshCcw className="w-3 h-3 animate-spin" /> AI Optimization...</span>
-                          <span>{optimizationProgress}%</span>
-                        </div>
-                        <Progress value={optimizationProgress} className="h-3 rounded-full" />
-                        <p className="text-[10px] text-slate-400 mt-3 font-medium uppercase tracking-widest text-center">Reconfiguring high-friction delivery paths</p>
-                      </motion.div>
-                    </div>
-                  )}
-
-                  {/* Sidebar Insight Trigger (Intelligence Panel) */}
-                  <div className="absolute top-6 right-6 z-20">
-                    <Sheet>
-                      <SheetTrigger asChild>
-                        <Button size="icon" className="w-14 h-14 rounded-2xl bg-white shadow-2xl hover:scale-105 transition-all text-primary border-none">
-                          <Lightbulb className="w-6 h-6" />
-                        </Button>
-                      </SheetTrigger>
-                      <SheetContent side="right" className="w-[400px] sm:w-[540px] p-0 border-none bg-transparent">
-                        <div className="h-full pt-16">
-                          <RecommendationsPanel 
-                            minCutEdges={minCutEdges}
-                            onApply={updateEdgeCapacity}
-                            onPreview={setPreviewRecId}
-                            loading={isOptimizing}
-                            optimizationStats={optimizationStats}
-                          />
-                        </div>
-                      </SheetContent>
-                    </Sheet>
+    <main className="min-h-screen bg-[#f8fafc] selection:bg-primary/20 flex w-full">
+      <AnimatePresence mode="wait">
+        {view === 'landing' ? (
+          <LandingPage key="landing" onStart={() => setView('simulation')} />
+        ) : (
+          <div key="simulation" className="flex flex-1 flex-col min-h-screen">
+            <SimulationHeader onReset={resetNetwork} />
+            
+            <div className="flex-1 flex flex-col p-6 lg:p-10 gap-8 max-w-[1800px] mx-auto w-full relative">
+              {/* Main Graph Area */}
+              <div className="relative w-full">
+                <NetworkGraph 
+                  nodes={nodes} 
+                  edges={edges} 
+                  minCutEdges={minCutEdges}
+                  isHeatmap={isHeatmap}
+                  onMoveNode={moveNode}
+                  onSelectNode={(node) => {
+                    setSelectedNodeId(node.id);
+                    setIsNavOpen(true);
+                  }}
+                  previewRecId={previewRecId}
+                />
+                
+                {/* Embedded Status Indicators */}
+                <div className="absolute top-6 left-6 flex flex-col gap-2 pointer-events-none z-20">
+                  <Badge className="bg-white/90 backdrop-blur-md text-slate-600 border-none px-4 py-2 rounded-2xl shadow-xl text-xs font-bold pointer-events-auto">
+                    <MapIcon className="w-3 h-3 mr-2" /> Global Logistics Grid
+                  </Badge>
+                  <div className="flex gap-2">
+                    <Badge variant="outline" className="bg-white/60 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase pointer-events-auto">Nodes: {nodes.length}</Badge>
+                    <Badge variant="outline" className="bg-white/60 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase pointer-events-auto">Routes: {edges.length}</Badge>
                   </div>
                 </div>
 
-                {/* Bottom Control Dock */}
-                <ControlDock 
-                  onAutoOptimize={autoOptimize}
-                  isOptimizing={isOptimizing}
-                  isHeatmap={isHeatmap}
-                  onToggleHeatmap={() => setIsHeatmap(!isHeatmap)}
-                />
+                {/* Optimization Overlay */}
+                {isOptimizing && (
+                  <div className="absolute inset-0 z-40 bg-white/10 backdrop-blur-[2px] rounded-[2.5rem] flex items-end p-12 pointer-events-none">
+                    <motion.div 
+                      initial={{ y: 20, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      className="w-full max-w-xl mx-auto glass p-8 rounded-[2rem] shadow-2xl pointer-events-auto"
+                    >
+                      <div className="flex justify-between text-xs font-bold uppercase text-primary mb-3">
+                        <span className="flex items-center gap-2"><RefreshCcw className="w-3 h-3 animate-spin" /> AI Optimization...</span>
+                        <span>{optimizationProgress}%</span>
+                      </div>
+                      <Progress value={optimizationProgress} className="h-3 rounded-full" />
+                      <p className="text-[10px] text-slate-400 mt-3 font-medium uppercase tracking-widest text-center">Reconfiguring high-friction delivery paths</p>
+                    </motion.div>
+                  </div>
+                )}
 
-                {/* System Hub (Metrics) */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                  {/* Vitals Column */}
-                  <Card className="glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80">
-                    <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
-                      <Activity className="w-4 h-4 text-primary" /> Network Vitals
-                    </h3>
-                    <div className="flex flex-col items-center">
-                      <HealthFlower 
-                        efficiency={theoreticalPotential > 0 ? 1 - (efficiencyGap / theoreticalPotential) : 1} 
-                        throughput={theoreticalPotential > 0 ? maxFlow / theoreticalPotential : 0} 
-                        delays={minCutEdges.length > 2 ? 0.3 : 0.05} 
-                        utilization={0.6} 
-                      />
-                      
-                      <div className="grid grid-cols-2 gap-4 w-full mt-10">
-                        <MetricItem label="Throughput" value={maxFlow} suffix=" units/hr" />
-                        <MetricItem 
-                          label="Efficiency Gap" 
-                          value={efficiencyGap} 
-                          color={efficiencyGap > 20 ? "text-rose-500" : "text-emerald-500"} 
-                          suffix=" units"
+                {/* Sidebar Insight Triggers (Floating Stack) */}
+                <div className="absolute top-6 right-6 z-20 flex flex-col gap-4">
+                  {/* Actionable Intelligence Trigger */}
+                  <Sheet>
+                    <SheetTrigger asChild>
+                      <Button size="icon" className="w-14 h-14 rounded-2xl bg-white shadow-2xl hover:scale-105 transition-all text-primary border-none">
+                        <Lightbulb className="w-6 h-6" />
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-[400px] sm:w-[540px] p-0 border-none bg-transparent">
+                      <div className="h-full pt-16">
+                        <RecommendationsPanel 
+                          minCutEdges={minCutEdges}
+                          onApply={updateEdgeCapacity}
+                          onPreview={setPreviewRecId}
+                          loading={isOptimizing}
+                          optimizationStats={optimizationStats}
                         />
-                        <MetricItem label="Potential" value={theoreticalPotential} suffix=" units" />
-                        <MetricItem label="Bottlenecks" value={minCutEdges.length} color={minCutEdges.length > 0 ? "text-amber-500" : "text-emerald-500"} />
                       </div>
-                    </div>
-                  </Card>
+                    </SheetContent>
+                  </Sheet>
 
-                  {/* Technical Logs / Inventory Nodes */}
-                  <Card className="lg:col-span-2 glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80 overflow-hidden">
-                    <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
-                      <BarChart3 className="w-4 h-4 text-primary" /> Optimization Engine Logs
-                    </h3>
-                    <div className="space-y-4">
-                      <div className="p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100/50">
-                        <p className="text-[10px] font-bold text-indigo-400 uppercase mb-2">Algorithm</p>
-                        <p className="text-xs font-medium text-indigo-900 leading-relaxed">
-                          Edmonds-Karp implementation of the Ford-Fulkerson method. Guaranteed polynomial time complexity O(VE²). Analyzing source capacity nodes {nodes.length} against demand.
-                        </p>
+                  {/* Network Navigation Trigger */}
+                  <Sheet open={isNavOpen} onOpenChange={setIsNavOpen}>
+                    <SheetTrigger asChild>
+                      <Button size="icon" className="w-14 h-14 rounded-2xl bg-white shadow-2xl hover:scale-105 transition-all text-slate-600 border-none">
+                        <Package className="w-6 h-6" />
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-[400px] sm:w-[540px] p-0 border-none bg-transparent">
+                      <div className="h-full pt-16">
+                        <AppSidebar 
+                          nodes={nodes} 
+                          edges={edges} 
+                          onAddNode={addNode} 
+                          onAddEdge={addEdge}
+                          selectedNodeId={selectedNodeId}
+                          onSelectNode={setSelectedNodeId}
+                        />
                       </div>
-                      <div className="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100/50">
-                        <p className="text-[10px] font-bold text-emerald-400 uppercase mb-2">Network Health</p>
-                        <p className="text-xs font-medium text-emerald-900 leading-relaxed">
-                          Min-cut theorem analysis confirms {minCutEdges.length} critical congestion points. Throughput is at {theoreticalPotential > 0 ? Math.round((maxFlow/theoreticalPotential)*100) : 0}% of theoretical capacity.
-                        </p>
-                      </div>
-                      <div className="p-5 bg-slate-50/50 rounded-2xl border border-slate-100/50">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Inventory Nodes</p>
-                        <div className="flex gap-2 flex-wrap">
-                          {nodes.map(n => (
-                            <Badge key={n.id} variant="secondary" className="text-[9px] bg-white border-slate-100">{n.name}</Badge>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
+                    </SheetContent>
+                  </Sheet>
                 </div>
               </div>
+
+              {/* Bottom Control Dock */}
+              <ControlDock 
+                onAutoOptimize={autoOptimize}
+                isOptimizing={isOptimizing}
+                isHeatmap={isHeatmap}
+                onToggleHeatmap={() => setIsHeatmap(!isHeatmap)}
+              />
+
+              {/* System Hub (Metrics) */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Vitals Column */}
+                <Card className="glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80">
+                  <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
+                    <Activity className="w-4 h-4 text-primary" /> Network Vitals
+                  </h3>
+                  <div className="flex flex-col items-center">
+                    <HealthFlower 
+                      efficiency={theoreticalPotential > 0 ? 1 - (efficiencyGap / theoreticalPotential) : 1} 
+                      throughput={theoreticalPotential > 0 ? maxFlow / theoreticalPotential : 0} 
+                      delays={minCutEdges.length > 2 ? 0.3 : 0.05} 
+                      utilization={0.6} 
+                    />
+                    
+                    <div className="grid grid-cols-2 gap-4 w-full mt-10">
+                      <MetricItem label="Throughput" value={maxFlow} suffix=" units/hr" />
+                      <MetricItem 
+                        label="Efficiency Gap" 
+                        value={efficiencyGap} 
+                        color={efficiencyGap > 20 ? "text-rose-500" : "text-emerald-500"} 
+                        suffix=" units"
+                      />
+                      <MetricItem label="Potential" value={theoreticalPotential} suffix=" units" />
+                      <MetricItem label="Bottlenecks" value={minCutEdges.length} color={minCutEdges.length > 0 ? "text-amber-500" : "text-emerald-500"} />
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Technical Logs / Inventory Nodes */}
+                <Card className="lg:col-span-2 glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80 overflow-hidden">
+                  <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
+                    <BarChart3 className="w-4 h-4 text-primary" /> Optimization Engine Logs
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100/50">
+                      <p className="text-[10px] font-bold text-indigo-400 uppercase mb-2">Algorithm</p>
+                      <p className="text-xs font-medium text-indigo-900 leading-relaxed">
+                        Edmonds-Karp implementation of the Ford-Fulkerson method. Guaranteed polynomial time complexity O(VE²). Analyzing source capacity nodes {nodes.length} against demand.
+                      </p>
+                    </div>
+                    <div className="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100/50">
+                      <p className="text-[10px] font-bold text-emerald-400 uppercase mb-2">Network Health</p>
+                      <p className="text-xs font-medium text-emerald-900 leading-relaxed">
+                        Min-cut theorem analysis confirms {minCutEdges.length} critical congestion points. Throughput is at {theoreticalPotential > 0 ? Math.round((maxFlow/theoreticalPotential)*100) : 0}% of theoretical capacity.
+                      </p>
+                    </div>
+                    <div className="p-5 bg-slate-50/50 rounded-2xl border border-slate-100/50">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Inventory Nodes</p>
+                      <div className="flex gap-2 flex-wrap">
+                        {nodes.map(n => (
+                          <Badge key={n.id} variant="secondary" className="text-[9px] bg-white border-slate-100">{n.name}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              </div>
             </div>
-          )}
-        </AnimatePresence>
-      </main>
-    </SidebarProvider>
+          </div>
+        )}
+      </AnimatePresence>
+    </main>
   );
 }
 
@@ -215,7 +226,6 @@ function SimulationHeader({ onReset }: { onReset: () => void }) {
   return (
     <header className="flex justify-between items-center px-10 py-6 bg-white border-b border-slate-100 sticky top-0 z-50">
       <div className="flex items-center gap-5">
-        <SidebarTrigger className="w-10 h-10 rounded-xl" />
         <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center text-white shadow-xl shadow-primary/20 rotate-3">
           <Layers className="w-7 h-7" />
         </div>
