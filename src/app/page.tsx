@@ -4,14 +4,15 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowRight, Activity, Zap, BarChart3, 
-  Package, LayoutGrid, Maximize2, Settings2,
-  ChevronDown, Layers, Map as MapIcon, HelpCircle,
-  Play, RefreshCcw, TrendingUp, Info
+  Layers, Map as MapIcon, 
+  Play, RefreshCcw, Settings2, Info, Maximize2,
+  ChevronRight, Lightbulb
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { NetworkGraph } from '@/components/simulation/NetworkGraph';
 import { HealthFlower } from '@/components/simulation/HealthFlower';
 import { RecommendationsPanel } from '@/components/simulation/RecommendationsPanel';
@@ -46,7 +47,7 @@ export default function FlowSenseApp() {
           <div key="simulation" className="flex flex-col min-h-screen">
             <SimulationHeader onReset={resetNetwork} />
             
-            <div className="flex-1 flex flex-col p-6 lg:p-10 gap-8 max-w-[1800px] mx-auto w-full">
+            <div className="flex-1 flex flex-col p-6 lg:p-10 gap-8 max-w-[1800px] mx-auto w-full relative">
               {/* Main Graph Area */}
               <div className="relative w-full">
                 <NetworkGraph 
@@ -60,7 +61,7 @@ export default function FlowSenseApp() {
                 />
                 
                 {/* Embedded Status Indicators */}
-                <div className="absolute top-6 left-6 flex flex-col gap-2 pointer-events-none">
+                <div className="absolute top-6 left-6 flex flex-col gap-2 pointer-events-none z-20">
                   <Badge className="bg-white/90 backdrop-blur-md text-slate-600 border-none px-4 py-2 rounded-2xl shadow-xl text-xs font-bold pointer-events-auto">
                     <MapIcon className="w-3 h-3 mr-2" /> Global Logistics Grid
                   </Badge>
@@ -87,6 +88,28 @@ export default function FlowSenseApp() {
                     </motion.div>
                   </div>
                 )}
+
+                {/* Sidebar Insight Trigger */}
+                <div className="absolute top-6 right-6 z-20">
+                  <Sheet>
+                    <SheetTrigger asChild>
+                      <Button size="icon" className="w-14 h-14 rounded-2xl bg-white shadow-2xl hover:scale-105 transition-all text-primary border-none">
+                        <Lightbulb className="w-6 h-6" />
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-[400px] sm:w-[540px] p-0 border-none bg-transparent">
+                      <div className="h-full pt-16">
+                        <RecommendationsPanel 
+                          minCutEdges={minCutEdges}
+                          onApply={updateEdgeCapacity}
+                          onPreview={setPreviewRecId}
+                          loading={isOptimizing}
+                          optimizationStats={optimizationStats}
+                        />
+                      </div>
+                    </SheetContent>
+                  </Sheet>
+                </div>
               </div>
 
               {/* Bottom Control Dock */}
@@ -97,7 +120,7 @@ export default function FlowSenseApp() {
                 onToggleHeatmap={() => setIsHeatmap(!isHeatmap)}
               />
 
-              {/* System Hub */}
+              {/* System Hub (Metrics) */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Vitals Column */}
                 <Card className="glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80">
@@ -126,66 +149,27 @@ export default function FlowSenseApp() {
                   </div>
                 </Card>
 
-                {/* Intelligence Column */}
-                <div className="lg:col-span-2 h-full">
-                  <RecommendationsPanel 
-                    minCutEdges={minCutEdges}
-                    onApply={updateEdgeCapacity}
-                    onPreview={setPreviewRecId}
-                    loading={isOptimizing}
-                    optimizationStats={optimizationStats}
-                  />
-                </div>
+                {/* Technical Logs */}
+                <Card className="lg:col-span-2 glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80 overflow-hidden">
+                  <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
+                    <BarChart3 className="w-4 h-4 text-primary" /> Optimization Engine Logs
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100/50">
+                      <p className="text-[10px] font-bold text-indigo-400 uppercase mb-2">Algorithm</p>
+                      <p className="text-xs font-medium text-indigo-900 leading-relaxed">
+                        Edmonds-Karp implementation of the Ford-Fulkerson method. Guaranteed polynomial time complexity O(VE²).
+                      </p>
+                    </div>
+                    <div className="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100/50">
+                      <p className="text-[10px] font-bold text-emerald-400 uppercase mb-2">Network Health</p>
+                      <p className="text-xs font-medium text-emerald-900 leading-relaxed">
+                        Min-cut theorem analysis confirms {minCutEdges.length} critical congestion points. Throughput is at {Math.round((maxFlow/theoreticalPotential)*100)}% of theoretical capacity.
+                      </p>
+                    </div>
+                  </div>
+                </Card>
               </div>
-              
-              {/* Detailed Data Accordion */}
-              <Accordion type="single" collapsible className="w-full">
-                <AccordionItem value="analytics" className="border-none">
-                  <AccordionTrigger className="glass rounded-[2rem] px-8 py-5 hover:no-underline font-bold text-slate-600 shadow-sm">
-                    <div className="flex items-center gap-3">
-                      <BarChart3 className="w-5 h-5 text-primary" /> 
-                      <span className="tracking-tight">Simulation Engine Logs & Deep Analytics</span>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pt-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <Card className="p-8 rounded-[2rem] border-slate-100 shadow-sm bg-white">
-                         <h4 className="text-[10px] font-bold uppercase text-slate-400 mb-6 tracking-[0.2em]">Node Registry</h4>
-                         <div className="space-y-3 max-h-[350px] overflow-y-auto pr-4 custom-scrollbar">
-                            {nodes.map(node => (
-                              <div key={node.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100/50">
-                                <div className="flex items-center gap-3">
-                                  <span className="text-xl">
-                                    {node.type === 'Supplier' ? '🚢' : node.type === 'Factory' ? '🏗️' : node.type === 'Warehouse' ? '🏢' : node.type === 'Distribution Center' ? '📦' : '🏪'}
-                                  </span>
-                                  <span className="text-sm font-bold text-slate-700">{node.name}</span>
-                                </div>
-                                <Badge variant="secondary" className="text-[9px] font-bold uppercase py-1">{node.type}</Badge>
-                              </div>
-                            ))}
-                         </div>
-                       </Card>
-                       <Card className="p-8 rounded-[2rem] border-slate-100 shadow-sm bg-white">
-                         <h4 className="text-[10px] font-bold uppercase text-slate-400 mb-6 tracking-[0.2em]">Flow Theory Details</h4>
-                         <div className="space-y-4">
-                           <div className="p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100/50">
-                             <p className="text-[10px] font-bold text-indigo-400 uppercase mb-2">Algorithm</p>
-                             <p className="text-xs font-medium text-indigo-900 leading-relaxed">
-                               Edmonds-Karp implementation of the Ford-Fulkerson method. Finding augmenting paths via BFS to guarantee polynomial time complexity O(VE²).
-                             </p>
-                           </div>
-                           <div className="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100/50">
-                             <p className="text-[10px] font-bold text-emerald-400 uppercase mb-2">Min-Cut Theorem</p>
-                             <p className="text-xs font-medium text-emerald-900 leading-relaxed">
-                               The value of the maximum flow is equal to the capacity of the minimum cut. Detected bottlenecks represent the bottleneck of the entire topology.
-                             </p>
-                           </div>
-                         </div>
-                       </Card>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
             </div>
           </div>
         )}
@@ -240,7 +224,7 @@ function ControlDock({ onAutoOptimize, isOptimizing, isHeatmap, onToggleHeatmap 
             className="rounded-2xl px-10 h-14 bg-primary text-white font-bold hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/25 text-base border-none"
           >
             {isOptimizing ? <RefreshCcw className="w-5 h-5 animate-spin mr-3" /> : <Play className="w-5 h-5 mr-3" />}
-            {isOptimizing ? "Calibrating..." : "Auto-Optimize Network"}
+            {isOptimizing ? "Optimizing..." : "Auto-Optimize"}
           </Button>
           <Button 
             variant="outline" 
@@ -248,7 +232,7 @@ function ControlDock({ onAutoOptimize, isOptimizing, isHeatmap, onToggleHeatmap 
             className={`rounded-2xl h-14 px-8 font-bold transition-all border-slate-200 text-sm ${isHeatmap ? 'bg-indigo-50 text-primary border-primary/30 shadow-inner' : 'bg-white shadow-sm'}`}
           >
             <Activity className="w-4 h-4 mr-3" />
-            {isHeatmap ? "Hide Saturation" : "Heatmap Overlay"}
+            {isHeatmap ? "Hide Heatmap" : "Heatmap"}
           </Button>
         </div>
         
@@ -274,17 +258,24 @@ function LandingPage({ onStart }: { onStart: () => void }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.05, filter: 'blur(20px)' }}
-      className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-white"
+      className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-black"
     >
-      <div className="absolute inset-0 opacity-10 pointer-events-none">
-        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-200 via-transparent to-transparent" />
+      {/* Spline Background */}
+      <div className="absolute inset-0 pointer-events-none">
+        <iframe 
+          src="https://my.spline.design/flowingribbon-TRPznxlh1vtqmDV2W4g4ecpW/" 
+          frameBorder="0" 
+          width="100%" 
+          height="100%"
+          className="scale-110"
+        />
       </div>
 
-      <div className="z-10 text-center px-6 max-w-4xl">
+      <div className="z-10 text-center px-6 max-w-4xl bg-black/30 backdrop-blur-[2px] p-16 rounded-[4rem]">
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="mb-8 inline-flex items-center gap-3 px-5 py-2.5 bg-slate-100 rounded-full text-slate-500 text-[10px] font-bold uppercase tracking-[0.3em]"
+          className="mb-8 inline-flex items-center gap-3 px-5 py-2.5 bg-white/10 rounded-full text-white/60 text-[10px] font-bold uppercase tracking-[0.3em] font-serif-classic"
         >
           <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
           System Status: Operational
@@ -294,16 +285,16 @@ function LandingPage({ onStart }: { onStart: () => void }) {
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="text-7xl sm:text-[10rem] font-headline font-bold text-slate-900 tracking-tighter mb-6"
+          className="text-7xl sm:text-[10rem] font-calligraphic font-bold text-white tracking-normal mb-6 drop-shadow-2xl"
         >
-          Flow<span className="text-primary">Sense</span>
+          FlowSense
         </motion.h1>
         
         <motion.h2 
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.4 }}
-          className="text-xl sm:text-3xl font-light text-slate-500 mb-16 max-w-2xl mx-auto leading-relaxed"
+          className="text-xl sm:text-3xl font-serif-classic font-light text-white/70 mb-16 max-w-2xl mx-auto leading-relaxed"
         >
           Visualizing logistics friction with physics-based network intelligence.
         </motion.h2>
@@ -318,13 +309,13 @@ function LandingPage({ onStart }: { onStart: () => void }) {
             size="lg" 
             className="rounded-full px-16 py-12 text-2xl font-headline bg-primary text-primary-foreground hover:scale-105 transition-all shadow-[0_35px_60px_-15px_rgba(59,130,246,0.3)] border-none group"
           >
-            Launch Hub <ArrowRight className="ml-3 w-7 h-7 group-hover:translate-x-1 transition-transform" />
+            Launch Simulation <ArrowRight className="ml-3 w-7 h-7 group-hover:translate-x-1 transition-transform" />
           </Button>
         </motion.div>
       </div>
 
       <motion.div 
-        className="absolute bottom-16 flex gap-16 text-[11px] font-bold text-slate-300 uppercase tracking-[0.4em]"
+        className="absolute bottom-16 flex gap-16 text-[11px] font-bold text-white/30 uppercase tracking-[0.4em] font-serif-classic"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1 }}

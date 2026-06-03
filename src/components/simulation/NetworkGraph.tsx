@@ -1,9 +1,9 @@
-
 import React, { useRef, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Node, Edge } from '@/lib/algorithms';
 import { TruckAnimation } from './TruckAnimation';
 import { TerrainBackground } from './TerrainBackground';
+import Image from 'next/image';
 
 interface NetworkGraphProps {
   nodes: Node[];
@@ -50,10 +50,22 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   if (!isClient) return <div className="w-full h-[700px] bg-slate-50 rounded-[2.5rem] animate-pulse" />;
 
   return (
-    <div ref={containerRef} className="relative w-full h-[700px] bg-[#f8fbff] rounded-[2.5rem] overflow-hidden shadow-2xl border border-white/40 ring-1 ring-slate-200/50">
+    <div ref={containerRef} className="relative w-full h-[750px] bg-[#f0f4f8] rounded-[3rem] overflow-hidden shadow-2xl border border-white/60 ring-1 ring-slate-300/50">
+      {/* Map Backdrop */}
+      <div className="absolute inset-0 z-0 opacity-40">
+        <Image 
+          src="https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&q=80&w=2000" 
+          alt="Satellite Map"
+          fill
+          className="object-cover grayscale"
+          data-ai-hint="satellite map top-view"
+        />
+        <div className="absolute inset-0 bg-blue-50/40 mix-blend-overlay" />
+      </div>
+      
       <TerrainBackground />
       
-      <svg viewBox="0 0 1000 700" className="w-full h-full relative z-10">
+      <svg viewBox="0 0 1000 750" className="w-full h-full relative z-10">
         {/* Edges */}
         {edges.map(edge => {
           const source = nodes.find(n => n.id === edge.source);
@@ -64,7 +76,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           const isMinCut = minCutEdges.some(me => me.id === edge.id);
           const isPreviewed = previewRecId === edge.id;
           
-          let strokeColor = '#e2e8f0';
+          let strokeColor = '#94a3b8';
           if (isHeatmap) {
             if (utilization > 0.9) strokeColor = '#f43f5e';
             else if (utilization > 0.7) strokeColor = '#f59e0b';
@@ -86,6 +98,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                 stroke={strokeColor}
                 strokeWidth={isMinCut ? 6 : (isPreviewed ? 8 : 4)}
                 strokeLinecap="round"
+                strokeOpacity={isMinCut ? 0.9 : 0.6}
                 initial={false}
                 animate={{ 
                   stroke: strokeColor,
@@ -108,9 +121,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             onDrag={(e, info) => {
               const rect = containerRef.current?.getBoundingClientRect();
               if (rect) {
-                // Simplified coordinate mapping for SVG viewbox
                 const x = Math.max(50, Math.min(950, node.x + info.delta.x));
-                const y = Math.max(50, Math.min(650, node.y + info.delta.y));
+                const y = Math.max(50, Math.min(700, node.y + info.delta.y));
                 onMoveNode(node.id, x, y);
               }
             }}
@@ -120,20 +132,20 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             onClick={() => onSelectNode(node)}
           >
             <motion.circle
-              r="28"
+              r="30"
               fill="white"
               className="node-shadow stroke-slate-200"
               strokeWidth="2"
             />
-            <foreignObject x="-28" y="-28" width="56" height="56">
-              <div className={`w-full h-full rounded-full flex items-center justify-center text-2xl ${nodeColors[node.type]} border-2`}>
+            <foreignObject x="-30" y="-30" width="60" height="60">
+              <div className={`w-full h-full rounded-full flex items-center justify-center text-2xl ${nodeColors[node.type]} border-2 shadow-inner`}>
                 {nodeIcons[node.type]}
               </div>
             </foreignObject>
             <text
-              y="45"
+              y="48"
               textAnchor="middle"
-              className="text-[11px] font-bold fill-slate-500 uppercase tracking-tight pointer-events-none"
+              className="text-[10px] font-bold fill-slate-600 uppercase tracking-wider pointer-events-none drop-shadow-sm"
             >
               {node.name}
             </text>

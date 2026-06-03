@@ -47,6 +47,14 @@
   font-family: 'Sora', sans-serif;
 }
 
+.font-calligraphic {
+  font-family: 'Dancing Script', cursive;
+}
+
+.font-serif-classic {
+  font-family: 'Times New Roman', Times, serif;
+}
+
 .glass {
   @apply bg-white/60 backdrop-blur-xl border border-white/40 shadow-2xl;
 }
