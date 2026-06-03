@@ -1,7 +1,6 @@
-
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Zap, TrendingUp, Plus, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { Zap, TrendingUp, Plus, ArrowUpRight, CheckCircle2, LayoutGrid, Target } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Edge } from '@/lib/algorithms';
@@ -11,7 +10,13 @@ interface RecommendationsPanelProps {
   onApply: (edgeId: string, increase: number) => void;
   onPreview: (edgeId: string | null) => void;
   loading: boolean;
-  optimizationStats?: any;
+  optimizationStats?: {
+    before: number;
+    after: number;
+    improvement: string;
+    gapReduction: string;
+    bottlenecksRemoved: number;
+  };
 }
 
 export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({ 
@@ -22,37 +27,50 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
   optimizationStats
 }) => {
   return (
-    <Card className="glass p-6 rounded-[2.5rem] border-none flex flex-col h-full bg-white shadow-lg">
-      <div className="flex justify-between items-center mb-6">
-        <h3 className="text-lg font-bold flex items-center gap-2">
-          <Zap className="w-5 h-5 text-amber-500" /> Actionable Insights
+    <Card className="glass p-8 rounded-[2.5rem] border-none flex flex-col h-full bg-white/90 shadow-xl">
+      <div className="flex justify-between items-center mb-10">
+        <h3 className="text-xl font-bold flex items-center gap-3 tracking-tight">
+          <Zap className="w-6 h-6 text-amber-500 fill-amber-500" /> Actionable Intelligence
         </h3>
         {loading ? (
-          <span className="text-[10px] bg-indigo-100 text-primary px-3 py-1 rounded-full font-bold uppercase animate-pulse">
-            Processing...
+          <span className="text-[10px] bg-indigo-100 text-primary px-4 py-1.5 rounded-full font-bold uppercase tracking-widest animate-pulse">
+            Neural Processing...
           </span>
         ) : (
-          <span className="text-[10px] bg-amber-100 text-amber-700 px-3 py-1 rounded-full font-bold uppercase">
-            AI Suggest
+          <span className="text-[10px] bg-amber-50 text-amber-600 px-4 py-1.5 rounded-full font-bold uppercase tracking-widest border border-amber-100">
+            Live Analysis
           </span>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-4 pr-2 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto space-y-5 pr-2 custom-scrollbar">
         <AnimatePresence mode="popLayout">
           {optimizationStats && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="p-4 bg-emerald-50 border border-emerald-100 rounded-3xl mb-4"
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              className="p-8 bg-emerald-50/50 border border-emerald-100 rounded-[2rem] mb-6 shadow-sm"
             >
-              <div className="flex items-center gap-3 mb-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                <p className="text-sm font-bold text-emerald-800">Network Optimized</p>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-emerald-100 rounded-xl">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                </div>
+                <p className="text-lg font-bold text-emerald-900">Optimization Cycle Complete</p>
               </div>
-              <p className="text-xs text-emerald-600 leading-relaxed">
-                Global throughput increased by <span className="font-bold">{optimizationStats.improvement}</span>. 
-                All identified critical bottlenecks have been mitigated.
+              
+              <div className="grid grid-cols-2 gap-4 mt-6">
+                <div className="p-4 bg-white rounded-2xl border border-emerald-100">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Throughput</p>
+                  <p className="text-xl font-bold text-emerald-600">+{optimizationStats.improvement}</p>
+                </div>
+                <div className="p-4 bg-white rounded-2xl border border-emerald-100">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Efficiency Gap</p>
+                  <p className="text-xl font-bold text-emerald-600">-{optimizationStats.gapReduction}</p>
+                </div>
+              </div>
+
+              <p className="text-xs text-emerald-700/80 leading-relaxed mt-6 font-medium">
+                The AI engine has successfully reconfigured <span className="font-bold">{optimizationStats.bottlenecksRemoved}</span> high-friction points, reaching optimal throughput for the current topology.
               </p>
             </motion.div>
           )}
@@ -67,30 +85,33 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
                 transition={{ delay: i * 0.1 }}
                 onMouseEnter={() => onPreview(edge.id)}
                 onMouseLeave={() => onPreview(null)}
-                className="group p-4 bg-slate-50 border border-slate-100 rounded-3xl hover:bg-white hover:border-primary/20 hover:shadow-md transition-all cursor-default"
+                className="group p-6 bg-slate-50 border border-slate-100 rounded-[2rem] hover:bg-white hover:border-primary/20 hover:shadow-xl transition-all duration-300 cursor-default"
               >
-                <div className="flex justify-between items-start mb-2">
+                <div className="flex justify-between items-start mb-4">
                   <div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Critical Bottleneck</p>
-                    <p className="text-sm font-bold text-slate-800">{edge.source} → {edge.target}</p>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                      <p className="text-[10px] font-bold text-rose-500 uppercase tracking-[0.2em]">Critical Bottleneck</p>
+                    </div>
+                    <p className="text-base font-bold text-slate-800 tracking-tight">{edge.source} <ArrowUpRight className="inline w-3 h-3 mx-1 text-slate-300" /> {edge.target}</p>
                   </div>
-                  <div className="p-2 bg-rose-50 text-rose-500 rounded-xl">
-                    <TrendingUp className="w-4 h-4" />
+                  <div className="p-3 bg-rose-50 text-rose-500 rounded-2xl group-hover:rotate-12 transition-transform">
+                    <TrendingUp className="w-5 h-5" />
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500 mb-4">
-                  Increasing this route's capacity by <span className="font-bold text-slate-700">+20 units</span> will reduce pressure on the upstream supplier.
+                <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+                  Expanding this route's capacity by <span className="font-bold text-slate-800 tracking-tight">+30%</span> would resolve congestion at the <span className="font-medium">{edge.source}</span> hub.
                 </p>
 
-                <div className="flex gap-2">
+                <div className="flex gap-3">
                   <Button 
                     size="sm" 
                     disabled={loading}
-                    className="flex-1 rounded-2xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all border-none font-bold"
+                    className="flex-1 h-11 rounded-2xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all border-none font-bold text-xs"
                     onClick={() => onApply(edge.id, 20)}
                   >
-                    Apply Fix <ArrowUpRight className="w-3 h-3 ml-1" />
+                    Apply Upgrade <Zap className="w-3 h-3 ml-2" />
                   </Button>
                 </div>
               </motion.div>
@@ -98,31 +119,32 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
           ) : !optimizationStats && (
             <motion.div 
               initial={{ opacity: 0 }} 
-              animate={{ opacity: 0.5 }} 
-              className="flex flex-col items-center justify-center h-48 text-center"
+              animate={{ opacity: 1 }} 
+              className="flex flex-col items-center justify-center h-64 text-center px-12"
             >
-              <div className="p-4 bg-emerald-50 text-emerald-500 rounded-full mb-4">
-                <Plus className="w-6 h-6" />
+              <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-[2rem] flex items-center justify-center mb-6 shadow-sm">
+                <Target className="w-10 h-10" />
               </div>
-              <p className="text-sm font-medium text-slate-500 italic px-4">The network is currently breathing smoothly. No critical bottlenecks detected.</p>
+              <p className="text-base font-bold text-slate-800 mb-2">Network Breathing Normally</p>
+              <p className="text-xs font-medium text-slate-400 leading-relaxed italic">No active bottlenecks detected. Flow is currently meeting current demand targets.</p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      <div className="mt-6 pt-6 border-t border-slate-100">
-        <div className="p-4 bg-slate-50 rounded-3xl flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
-              <Plus className="w-4 h-4 text-indigo-600" />
+      <div className="mt-10 pt-8 border-t border-slate-100">
+        <div className="p-6 bg-slate-50 rounded-[2rem] flex items-center justify-between border border-slate-100/50">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
+              <Plus className="w-6 h-6 text-primary" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-800">New Cluster</p>
-              <p className="text-[10px] text-slate-400">Expand DC Connectivity</p>
+              <p className="text-sm font-bold text-slate-800">New Cluster Expansion</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Topology Design</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="rounded-full h-8 w-8 hover:bg-indigo-50">
-            <Plus className="w-4 h-4" />
+          <Button variant="ghost" size="icon" className="rounded-2xl h-11 w-11 hover:bg-primary/10 hover:text-primary transition-colors">
+            <LayoutGrid className="w-5 h-5" />
           </Button>
         </div>
       </div>

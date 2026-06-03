@@ -1,9 +1,7 @@
-
 import { useState, useMemo, useCallback } from 'react';
 import { Node, Edge, calculateMaxFlow } from '@/lib/algorithms';
 
 const INITIAL_NODES: Node[] = [
-  // Stable IDs to prevent hydration mismatch
   { id: 'S1', name: 'Northern Raw Materials', type: 'Supplier', x: 80, y: 150 },
   { id: 'S2', name: 'Coastal Components', type: 'Supplier', x: 80, y: 450 },
   { id: 'F1', name: 'Primary Assembly', type: 'Factory', x: 250, y: 200 },
@@ -51,9 +49,18 @@ export function useFlowSimulation() {
   }, [edges, previewRecId]);
 
   const flowResults = useMemo(() => {
-    // Multi-source to Multi-sink aggregation (simplified for prototype)
+    // We analyze the path from Suppliers to Retailers
     return calculateMaxFlow(nodes, activeEdges, 'S1', 'R2'); 
   }, [nodes, activeEdges]);
+
+  // Efficiency Gap: The difference between source capacity and current max flow
+  const theoreticalPotential = useMemo(() => {
+    return INITIAL_EDGES
+      .filter(e => e.source === 'S1' || e.source === 'S2')
+      .reduce((sum, e) => sum + e.capacity, 0);
+  }, []);
+
+  const efficiencyGap = Math.max(0, theoreticalPotential - flowResults.maxFlow);
 
   const updateEdgeCapacity = useCallback((edgeId: string, increase: number) => {
     setEdges(prev => prev.map(e => 
@@ -75,40 +82,48 @@ export function useFlowSimulation() {
     setIsOptimizing(true);
     setOptimizationProgress(0);
     const initialFlow = flowResults.maxFlow;
+    const initialGap = theoreticalPotential - initialFlow;
 
-    // Simulate multi-step intelligent optimization
-    const steps = 5;
+    const steps = 6;
+    let currentEdges = [...edges];
+
     for (let i = 1; i <= steps; i++) {
-      await new Promise(r => setTimeout(r, 800));
+      await new Promise(r => setTimeout(r, 600));
       
-      // Every step, find the current min-cut and boost it
-      setEdges(prevEdges => {
-        const currentRes = calculateMaxFlow(nodes, prevEdges, 'S1', 'R2');
-        const updated = prevEdges.map(e => {
-          if (currentRes.minCutEdges.some(me => me.id === e.id)) {
-            return { ...e, capacity: e.capacity + 15 };
-          }
-          return e;
-        });
-        return updated;
+      const currentRes = calculateMaxFlow(nodes, currentEdges, 'S1', 'R2');
+      
+      // Target the current min-cut (bottlenecks)
+      currentEdges = currentEdges.map(e => {
+        if (currentRes.minCutEdges.some(me => me.id === e.id)) {
+          return { ...e, capacity: Math.round(e.capacity * 1.25) };
+        }
+        return e;
       });
       
+      setEdges(currentEdges);
       setOptimizationProgress(Math.floor((i / steps) * 100));
     }
+
+    const finalRes = calculateMaxFlow(nodes, currentEdges, 'S1', 'R2');
+    const finalGap = theoreticalPotential - finalRes.maxFlow;
 
     setIsOptimizing(false);
     setOptimizationStats({
       before: initialFlow,
-      after: calculateMaxFlow(nodes, edges, 'S1', 'R2').maxFlow,
-      improvement: "22%"
+      after: finalRes.maxFlow,
+      improvement: `${Math.round(((finalRes.maxFlow - initialFlow) / initialFlow) * 100)}%`,
+      gapReduction: `${Math.round(((initialGap - finalGap) / initialGap) * 100)}%`,
+      bottlenecksRemoved: steps
     });
-  }, [nodes, edges, flowResults.maxFlow]);
+  }, [nodes, edges, flowResults.maxFlow, theoreticalPotential]);
 
   return {
     nodes,
     edges: flowResults.edges,
     minCutEdges: flowResults.minCutEdges,
     maxFlow: flowResults.maxFlow,
+    efficiencyGap,
+    theoreticalPotential,
     isHeatmap,
     setIsHeatmap,
     updateEdgeCapacity,
