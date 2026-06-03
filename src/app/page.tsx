@@ -137,7 +137,7 @@ export default function FlowSenseApp() {
                 </div>
               </div>
 
-              {/* Bottom Control Dock */}
+              {/* Bottom Control Dock - Repositioned to the right */}
               <ControlDock 
                 onAutoOptimize={autoOptimize}
                 isOptimizing={isOptimizing}
@@ -248,21 +248,14 @@ function SimulationHeader({ onReset }: { onReset: () => void }) {
 
 function ControlDock({ onAutoOptimize, isOptimizing, isHeatmap, onToggleHeatmap }: any) {
   return (
-    <div className="sticky bottom-8 left-1/2 -translate-x-1/2 z-50 w-full max-w-5xl px-6">
-      <Card className="glass p-5 rounded-[2.5rem] border-none shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6 bg-white/90">
-        <div className="flex items-center gap-8 px-6 order-2 sm:order-1">
-          <div className="flex flex-col items-center">
-            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Status</span>
-            <span className="text-xs font-bold text-slate-800">Operational</span>
-          </div>
-          <div className="w-px h-10 bg-slate-200" />
-          <div className="flex gap-3">
-             <Button size="icon" variant="ghost" className="rounded-full w-10 h-10 hover:bg-slate-100"><Maximize2 className="w-4 h-4 text-slate-500" /></Button>
-             <Button size="icon" variant="ghost" className="rounded-full w-10 h-10 hover:bg-slate-100"><Info className="w-4 h-4 text-slate-500" /></Button>
-          </div>
+    <div className="sticky bottom-8 right-8 z-50 w-full flex justify-end px-6 pointer-events-none">
+      <Card className="glass p-4 rounded-[2.5rem] border-none shadow-2xl flex items-center gap-4 bg-white/90 pointer-events-auto">
+        <div className="flex items-center gap-2 px-6 border-r border-slate-200">
+           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+           <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Engine: Active</span>
         </div>
 
-        <div className="flex items-center gap-3 order-1 sm:order-2 ml-auto">
+        <div className="flex items-center gap-3">
           <Button 
             variant="outline" 
             onClick={onToggleHeatmap}
