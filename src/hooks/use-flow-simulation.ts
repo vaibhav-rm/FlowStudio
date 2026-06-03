@@ -53,9 +53,14 @@ export function useFlowSimulation() {
     const suppliers = nodes.filter(n => n.type === 'Supplier').map(n => n.id);
     const retailStores = nodes.filter(n => n.type === 'Retail Store').map(n => n.id);
     
-    // For simplicity of max flow algorithm, we use the first supplier and first retail store
-    // A production version would use virtual source/sink nodes
-    return calculateMaxFlow(nodes, activeEdges, suppliers[0] || 'S1', retailStores[0] || 'R2'); 
+    // Fallback if none found
+    if (suppliers.length === 0 || retailStores.length === 0) {
+      return { maxFlow: 0, edges: activeEdges, minCutEdges: [] };
+    }
+    
+    // We use the first supplier and first retail store as reference
+    // In a multi-source multi-sink network, max flow usually uses a virtual super-source/sink
+    return calculateMaxFlow(nodes, activeEdges, suppliers[0], retailStores[0]); 
   }, [nodes, activeEdges]);
 
   const theoreticalPotential = useMemo(() => {
@@ -106,32 +111,38 @@ export function useFlowSimulation() {
       
       const suppliers = nodes.filter(n => n.type === 'Supplier').map(n => n.id);
       const retailStores = nodes.filter(n => n.type === 'Retail Store').map(n => n.id);
-      const currentRes = calculateMaxFlow(nodes, currentEdges, suppliers[0] || 'S1', retailStores[0] || 'R2');
       
-      currentEdges = currentEdges.map(e => {
-        if (currentRes.minCutEdges.some(me => me.id === e.id)) {
-          return { ...e, capacity: Math.round(e.capacity * 1.25) };
-        }
-        return e;
-      });
-      
-      setEdges(currentEdges);
+      if (suppliers.length > 0 && retailStores.length > 0) {
+        const currentRes = calculateMaxFlow(nodes, currentEdges, suppliers[0], retailStores[0]);
+        
+        currentEdges = currentEdges.map(e => {
+          if (currentRes.minCutEdges.some(me => me.id === e.id)) {
+            return { ...e, capacity: Math.round(e.capacity * 1.25) };
+          }
+          return e;
+        });
+        
+        setEdges(currentEdges);
+      }
       setOptimizationProgress(Math.floor((i / steps) * 100));
     }
 
     const suppliers = nodes.filter(n => n.type === 'Supplier').map(n => n.id);
     const retailStores = nodes.filter(n => n.type === 'Retail Store').map(n => n.id);
-    const finalRes = calculateMaxFlow(nodes, currentEdges, suppliers[0] || 'S1', retailStores[0] || 'R2');
-    const finalGap = theoreticalPotential - finalRes.maxFlow;
+    
+    if (suppliers.length > 0 && retailStores.length > 0) {
+      const finalRes = calculateMaxFlow(nodes, currentEdges, suppliers[0], retailStores[0]);
+      const finalGap = theoreticalPotential - finalRes.maxFlow;
 
+      setOptimizationStats({
+        before: initialFlow,
+        after: finalRes.maxFlow,
+        improvement: `${Math.round(((finalRes.maxFlow - initialFlow) / Math.max(1, initialFlow)) * 100)}%`,
+        gapReduction: `${Math.round(((initialGap - finalGap) / Math.max(1, initialGap)) * 100)}%`,
+        bottlenecksRemoved: steps
+      });
+    }
     setIsOptimizing(false);
-    setOptimizationStats({
-      before: initialFlow,
-      after: finalRes.maxFlow,
-      improvement: `${Math.round(((finalRes.maxFlow - initialFlow) / Math.max(1, initialFlow)) * 100)}%`,
-      gapReduction: `${Math.round(((initialGap - finalGap) / Math.max(1, initialGap)) * 100)}%`,
-      bottlenecksRemoved: steps
-    });
   }, [nodes, edges, flowResults.maxFlow, theoreticalPotential]);
 
   return {
