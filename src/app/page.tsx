@@ -11,8 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { NetworkGraph } from '@/components/simulation/NetworkGraph';
 import { HealthFlower } from '@/components/simulation/HealthFlower';
 import { RecommendationsPanel } from '@/components/simulation/RecommendationsPanel';
@@ -48,7 +47,7 @@ export default function FlowSenseApp() {
             <SimulationHeader onReset={resetNetwork} />
             
             <div className="flex-1 flex flex-col p-6 lg:p-10 gap-8 max-w-[1800px] mx-auto w-full relative">
-              {/* Main Graph Area */}
+              {/* Main Graph Area - The Hero Component */}
               <div className="relative w-full">
                 <NetworkGraph 
                   nodes={nodes} 
@@ -120,7 +119,7 @@ export default function FlowSenseApp() {
                 onToggleHeatmap={() => setIsHeatmap(!isHeatmap)}
               />
 
-              {/* System Hub (Metrics) */}
+              {/* System Hub (Metrics) - Reorganized below the graph */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Vitals Column */}
                 <Card className="glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80">
@@ -129,8 +128,8 @@ export default function FlowSenseApp() {
                   </h3>
                   <div className="flex flex-col items-center">
                     <HealthFlower 
-                      efficiency={1 - (efficiencyGap / theoreticalPotential)} 
-                      throughput={maxFlow / theoreticalPotential} 
+                      efficiency={theoreticalPotential > 0 ? 1 - (efficiencyGap / theoreticalPotential) : 1} 
+                      throughput={theoreticalPotential > 0 ? maxFlow / theoreticalPotential : 0} 
                       delays={minCutEdges.length > 2 ? 0.3 : 0.05} 
                       utilization={0.6} 
                     />
@@ -149,7 +148,7 @@ export default function FlowSenseApp() {
                   </div>
                 </Card>
 
-                {/* Technical Logs */}
+                {/* Technical Logs / Inventory Nodes */}
                 <Card className="lg:col-span-2 glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80 overflow-hidden">
                   <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
                     <BarChart3 className="w-4 h-4 text-primary" /> Optimization Engine Logs
@@ -158,14 +157,22 @@ export default function FlowSenseApp() {
                     <div className="p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100/50">
                       <p className="text-[10px] font-bold text-indigo-400 uppercase mb-2">Algorithm</p>
                       <p className="text-xs font-medium text-indigo-900 leading-relaxed">
-                        Edmonds-Karp implementation of the Ford-Fulkerson method. Guaranteed polynomial time complexity O(VE²).
+                        Edmonds-Karp implementation of the Ford-Fulkerson method. Guaranteed polynomial time complexity O(VE²). Analyzing source capacity nodes {nodes.length} against demand.
                       </p>
                     </div>
                     <div className="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100/50">
                       <p className="text-[10px] font-bold text-emerald-400 uppercase mb-2">Network Health</p>
                       <p className="text-xs font-medium text-emerald-900 leading-relaxed">
-                        Min-cut theorem analysis confirms {minCutEdges.length} critical congestion points. Throughput is at {Math.round((maxFlow/theoreticalPotential)*100)}% of theoretical capacity.
+                        Min-cut theorem analysis confirms {minCutEdges.length} critical congestion points. Throughput is at {theoreticalPotential > 0 ? Math.round((maxFlow/theoreticalPotential)*100) : 0}% of theoretical capacity.
                       </p>
+                    </div>
+                    <div className="p-5 bg-slate-50/50 rounded-2xl border border-slate-100/50">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Inventory Nodes</p>
+                      <div className="flex gap-2 flex-wrap">
+                        {nodes.map(n => (
+                          <Badge key={n.id} variant="secondary" className="text-[9px] bg-white border-slate-100">{n.name}</Badge>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </Card>
@@ -197,7 +204,7 @@ function SimulationHeader({ onReset }: { onReset: () => void }) {
           <Layers className="w-7 h-7" />
         </div>
         <div>
-          <h1 className="text-2xl font-headline font-bold text-slate-900 leading-none mb-1 tracking-tight">FlowSense <span className="text-primary">Studio</span></h1>
+          <h1 className="text-3xl font-calligraphic font-bold text-slate-900 leading-none mb-1 tracking-tight">FlowSense <span className="text-primary">Studio</span></h1>
           <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em]">Logistics Intelligence Hub</p>
         </div>
       </div>

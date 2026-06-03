@@ -50,22 +50,23 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   if (!isClient) return <div className="w-full h-[700px] bg-slate-50 rounded-[2.5rem] animate-pulse" />;
 
   return (
-    <div ref={containerRef} className="relative w-full h-[750px] bg-[#f0f4f8] rounded-[3rem] overflow-hidden shadow-2xl border border-white/60 ring-1 ring-slate-300/50">
-      {/* Map Backdrop */}
-      <div className="absolute inset-0 z-0 opacity-40">
+    <div ref={containerRef} className="relative w-full h-[700px] bg-[#f0f4f8] rounded-[3rem] overflow-hidden shadow-2xl border border-white/60 ring-1 ring-slate-300/50">
+      {/* Map Backdrop - Adjusted visibility and aspect ratio */}
+      <div className="absolute inset-0 z-0">
         <Image 
-          src="https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&q=80&w=2000" 
-          alt="Satellite Map"
+          src="https://c8.alamy.com/comp/RTHD8G/dresden-germany-printable-street-map-in-classic-style-colors-with-all-relevant-motorways-roads-and-railways-use-this-map-for-any-kind-of-digital-in-RTHD8G.jpg" 
+          alt="Dresden Street Map"
           fill
-          className="object-cover grayscale"
-          data-ai-hint="satellite map top-view"
+          className="object-cover opacity-80"
+          data-ai-hint="street map city"
         />
-        <div className="absolute inset-0 bg-blue-50/40 mix-blend-overlay" />
+        {/* Subtle overlay to help graph contrast while keeping the map visible */}
+        <div className="absolute inset-0 bg-white/10" />
       </div>
       
       <TerrainBackground />
       
-      <svg viewBox="0 0 1000 750" className="w-full h-full relative z-10">
+      <svg viewBox="0 0 1000 700" className="w-full h-full relative z-10">
         {/* Edges */}
         {edges.map(edge => {
           const source = nodes.find(n => n.id === edge.source);
@@ -112,7 +113,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           );
         })}
 
-        {/* Nodes */}
+        {/* Nodes - Returned to standard sizes */}
         {nodes.map(node => (
           <motion.g
             key={node.id}
@@ -122,7 +123,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
               const rect = containerRef.current?.getBoundingClientRect();
               if (rect) {
                 const x = Math.max(50, Math.min(950, node.x + info.delta.x));
-                const y = Math.max(50, Math.min(700, node.y + info.delta.y));
+                const y = Math.max(50, Math.min(650, node.y + info.delta.y));
                 onMoveNode(node.id, x, y);
               }
             }}
@@ -145,7 +146,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             <text
               y="48"
               textAnchor="middle"
-              className="text-[10px] font-bold fill-slate-600 uppercase tracking-wider pointer-events-none drop-shadow-sm"
+              className="text-[10px] font-bold fill-slate-800 uppercase tracking-wider pointer-events-none drop-shadow-sm bg-white/80"
             >
               {node.name}
             </text>
