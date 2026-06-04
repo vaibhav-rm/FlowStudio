@@ -26,6 +26,13 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
   loading,
   optimizationStats
 }) => {
+  // Prevent hover flakiness during rapid state changes
+  const handleApply = (e: React.MouseEvent, edgeId: string) => {
+    e.stopPropagation();
+    onPreview(null); // Clear preview immediately on click
+    onApply(edgeId, 20);
+  };
+
   return (
     <Card className="glass p-8 rounded-[2.5rem] border-none flex flex-col h-full bg-white/90 shadow-xl">
       <div className="flex justify-between items-center mb-10">
@@ -44,11 +51,13 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto space-y-5 pr-2 custom-scrollbar">
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence mode="popLayout" initial={false}>
           {optimizationStats && (
             <motion.div
+              key="stats-summary"
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: -10 }}
               className="p-8 bg-emerald-50/50 border border-emerald-100 rounded-[2rem] mb-6 shadow-sm"
             >
               <div className="flex items-center gap-3 mb-4">
@@ -79,12 +88,13 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
             minCutEdges.map((edge, i) => (
               <motion.div
                 key={edge.id}
+                layout
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ delay: i * 0.1 }}
-                onMouseEnter={() => onPreview(edge.id)}
-                onMouseLeave={() => onPreview(null)}
+                exit={{ opacity: 0, scale: 0.9, x: -20 }}
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                onMouseEnter={() => !loading && onPreview(edge.id)}
+                onMouseLeave={() => !loading && onPreview(null)}
                 className="group p-6 bg-slate-50 border border-slate-100 rounded-[2rem] hover:bg-white hover:border-primary/20 hover:shadow-xl transition-all duration-300 cursor-default"
               >
                 <div className="flex justify-between items-start mb-4">
@@ -93,7 +103,9 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
                       <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                       <p className="text-[10px] font-bold text-rose-500 uppercase tracking-[0.2em]">Critical Bottleneck</p>
                     </div>
-                    <p className="text-base font-bold text-slate-800 tracking-tight">{edge.source} <ArrowUpRight className="inline w-3 h-3 mx-1 text-slate-300" /> {edge.target}</p>
+                    <p className="text-base font-bold text-slate-800 tracking-tight">
+                      {edge.source} <ArrowUpRight className="inline w-3 h-3 mx-1 text-slate-300" /> {edge.target}
+                    </p>
                   </div>
                   <div className="p-3 bg-rose-50 text-rose-500 rounded-2xl group-hover:rotate-12 transition-transform">
                     <TrendingUp className="w-5 h-5" />
@@ -109,7 +121,7 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
                     size="sm" 
                     disabled={loading}
                     className="flex-1 h-11 rounded-2xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all border-none font-bold text-xs"
-                    onClick={() => onApply(edge.id, 20)}
+                    onClick={(e) => handleApply(e, edge.id)}
                   >
                     Apply Upgrade <Zap className="w-3 h-3 ml-2" />
                   </Button>
@@ -118,6 +130,7 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
             ))
           ) : !optimizationStats && (
             <motion.div 
+              key="no-bottlenecks"
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               className="flex flex-col items-center justify-center h-64 text-center px-12"

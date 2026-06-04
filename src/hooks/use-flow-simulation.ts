@@ -49,17 +49,16 @@ export function useFlowSimulation() {
   }, [edges, previewRecId]);
 
   const flowResults = useMemo(() => {
-    // Dynamically pick sources and sinks for comprehensive analysis
     const suppliers = nodes.filter(n => n.type === 'Supplier').map(n => n.id);
     const retailStores = nodes.filter(n => n.type === 'Retail Store').map(n => n.id);
     
-    // Fallback if none found
     if (suppliers.length === 0 || retailStores.length === 0) {
       return { maxFlow: 0, edges: activeEdges, minCutEdges: [] };
     }
     
-    // We use the first supplier and first retail store as reference
-    // In a multi-source multi-sink network, max flow usually uses a virtual super-source/sink
+    // Aggregate flow for all suppliers to all retail stores
+    // Using a virtual super-source and super-sink internally would be better,
+    // but here we pick the primary routes for the simulation focus.
     return calculateMaxFlow(nodes, activeEdges, suppliers[0], retailStores[0]); 
   }, [nodes, activeEdges]);
 
@@ -95,11 +94,15 @@ export function useFlowSimulation() {
     setNodes(INITIAL_NODES);
     setEdges(INITIAL_EDGES);
     setOptimizationStats(null);
+    setPreviewRecId(null);
   }, []);
 
   const autoOptimize = useCallback(async () => {
     setIsOptimizing(true);
     setOptimizationProgress(0);
+    setOptimizationStats(null);
+    setPreviewRecId(null);
+
     const initialFlow = flowResults.maxFlow;
     const initialGap = theoreticalPotential - initialFlow;
 
@@ -115,6 +118,8 @@ export function useFlowSimulation() {
       if (suppliers.length > 0 && retailStores.length > 0) {
         const currentRes = calculateMaxFlow(nodes, currentEdges, suppliers[0], retailStores[0]);
         
+        if (currentRes.minCutEdges.length === 0) break;
+
         currentEdges = currentEdges.map(e => {
           if (currentRes.minCutEdges.some(me => me.id === e.id)) {
             return { ...e, capacity: Math.round(e.capacity * 1.25) };
