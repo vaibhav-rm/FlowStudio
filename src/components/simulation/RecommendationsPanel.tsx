@@ -36,9 +36,12 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
   return (
     <Card className="glass p-8 rounded-[2.5rem] border-none flex flex-col h-full bg-white/90 shadow-xl">
       <div className="flex justify-between items-center mb-10">
-        <h3 className="text-xl font-bold flex items-center gap-3 tracking-tight">
-          <Zap className="w-6 h-6 text-amber-500 fill-amber-500" /> Actionable Intelligence
-        </h3>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center">
+            <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
+          </div>
+          <h3 className="text-xl font-bold tracking-tight">Actionable Intelligence</h3>
+        </div>
         {loading ? (
           <span className="text-[10px] bg-indigo-100 text-primary px-4 py-1.5 rounded-full font-bold uppercase tracking-widest animate-pulse">
             Neural Processing...
@@ -79,23 +82,28 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
               </div>
 
               <p className="text-xs text-emerald-700/80 leading-relaxed mt-6 font-medium">
-                The AI engine has successfully reconfigured <span className="font-bold">{optimizationStats.bottlenecksRemoved}</span> high-friction points, reaching optimal throughput for the current topology.
+                The AI engine has successfully reconfigured <span className="font-bold">{optimizationStats.bottlenecksRemoved}</span> high-friction points.
               </p>
             </motion.div>
           )}
 
           {minCutEdges.length > 0 ? (
-            minCutEdges.map((edge, i) => (
+            minCutEdges.map((edge) => (
               <motion.div
                 key={edge.id}
                 layout
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, scale: 0.9, x: -20 }}
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                initial={{ opacity: 0, x: 20, scale: 0.98 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95, x: -20 }}
+                transition={{ 
+                  type: "spring", 
+                  stiffness: 400, 
+                  damping: 30,
+                  layout: { duration: 0.3 }
+                }}
                 onMouseEnter={() => !loading && onPreview(edge.id)}
                 onMouseLeave={() => !loading && onPreview(null)}
-                className="group p-6 bg-slate-50 border border-slate-100 rounded-[2rem] hover:bg-white hover:border-primary/20 hover:shadow-xl transition-all duration-300 cursor-default"
+                className="group p-6 bg-white border border-slate-100 rounded-[2rem] hover:border-primary/20 hover:shadow-xl transition-all duration-300 cursor-default"
               >
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -113,14 +121,14 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
                 </div>
 
                 <p className="text-xs text-slate-500 mb-6 leading-relaxed">
-                  Expanding this route's capacity by <span className="font-bold text-slate-800 tracking-tight">+30%</span> would resolve congestion at the <span className="font-medium">{edge.source}</span> hub.
+                  Expanding this route's capacity by <span className="font-bold text-slate-800 tracking-tight">+20 units</span> would resolve congestion at the <span className="font-medium">{edge.source}</span> hub.
                 </p>
 
                 <div className="flex gap-3">
                   <Button 
                     size="sm" 
                     disabled={loading}
-                    className="flex-1 h-11 rounded-2xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all border-none font-bold text-xs"
+                    className="flex-1 h-11 rounded-2xl bg-primary text-white hover:bg-primary/90 transition-all border-none font-bold text-xs shadow-lg shadow-primary/10"
                     onClick={(e) => handleApply(e, edge.id)}
                   >
                     Apply Upgrade <Zap className="w-3 h-3 ml-2" />
@@ -131,8 +139,8 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
           ) : !optimizationStats && (
             <motion.div 
               key="no-bottlenecks"
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
+              initial={{ opacity: 0, scale: 0.9 }} 
+              animate={{ opacity: 1, scale: 1 }} 
               className="flex flex-col items-center justify-center h-64 text-center px-12"
             >
               <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-[2rem] flex items-center justify-center mb-6 shadow-sm">
