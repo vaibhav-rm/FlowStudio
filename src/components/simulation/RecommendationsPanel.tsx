@@ -26,16 +26,15 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
   loading,
   optimizationStats
 }) => {
-  // Prevent hover flakiness during rapid state changes
   const handleApply = (e: React.MouseEvent, edgeId: string) => {
     e.stopPropagation();
-    onPreview(null); // Clear preview immediately on click
+    onPreview(null);
     onApply(edgeId, 20);
   };
 
   return (
-    <Card className="glass p-8 rounded-[2.5rem] border-none flex flex-col h-full bg-white/90 shadow-xl">
-      <div className="flex justify-between items-center mb-10">
+    <Card className="glass p-8 rounded-[2.5rem] border-none flex flex-col h-full bg-white/90 shadow-xl overflow-hidden">
+      <div className="flex justify-between items-center mb-10 shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center">
             <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
@@ -84,10 +83,18 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
               <p className="text-xs text-emerald-700/80 leading-relaxed mt-6 font-medium">
                 The AI engine has successfully reconfigured <span className="font-bold">{optimizationStats.bottlenecksRemoved}</span> high-friction points.
               </p>
+              
+              <Button 
+                variant="outline" 
+                className="w-full mt-4 rounded-xl border-emerald-200 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700"
+                onClick={() => window.location.reload()} // Simple way to clear stats but keep current state usually requires a reset call from props
+              >
+                Start New Analysis
+              </Button>
             </motion.div>
           )}
 
-          {minCutEdges.length > 0 ? (
+          {!optimizationStats && minCutEdges.length > 0 ? (
             minCutEdges.map((edge) => (
               <motion.div
                 key={edge.id}
@@ -153,7 +160,7 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
         </AnimatePresence>
       </div>
 
-      <div className="mt-10 pt-8 border-t border-slate-100">
+      <div className="mt-10 pt-8 border-t border-slate-100 shrink-0">
         <div className="p-6 bg-slate-50 rounded-[2rem] flex items-center justify-between border border-slate-100/50">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
