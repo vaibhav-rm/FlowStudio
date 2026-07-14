@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -6,7 +7,8 @@ import {
   ArrowRight, Activity, Zap, BarChart3, 
   Layers, Map as MapIcon, 
   Play, RefreshCcw, Settings2, Info, Maximize2,
-  Lightbulb, Package
+  Lightbulb, Package, CheckCircle2, TrendingUp,
+  AlertTriangle, ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -16,8 +18,9 @@ import { NetworkGraph } from '@/components/simulation/NetworkGraph';
 import { HealthFlower } from '@/components/simulation/HealthFlower';
 import { RecommendationsPanel } from '@/components/simulation/RecommendationsPanel';
 import { AppSidebar } from '@/components/simulation/AppSidebar';
-import { useFlowSimulation } from '@/hooks/use-flow-simulation';
+import { useFlowSimulation, OptimizationReport } from '@/hooks/use-flow-simulation';
 import { Progress } from '@/components/ui/progress';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function FlowSenseApp() {
   const [view, setView] = useState<'landing' | 'simulation'>('landing');
@@ -33,7 +36,7 @@ export default function FlowSenseApp() {
     nodes, edges, minCutEdges, maxFlow, efficiencyGap, theoreticalPotential,
     isHeatmap, setIsHeatmap, updateEdgeCapacity, moveNode, addNode, addEdge,
     setPreviewRecId, previewRecId, autoOptimize, isOptimizing, optimizationProgress,
-    optimizationStats, resetNetwork
+    optimizationStage, optimizationReport, setOptimizationReport, resetNetwork
   } = useFlowSimulation();
 
   if (!isMounted) return null;
@@ -63,38 +66,42 @@ export default function FlowSenseApp() {
                   previewRecId={previewRecId}
                 />
                 
-                {/* Embedded Status Indicators */}
-                <div className="absolute top-6 left-6 flex flex-col gap-2 pointer-events-none z-20">
-                  <Badge className="bg-white/90 backdrop-blur-md text-slate-600 border-none px-4 py-2 rounded-2xl shadow-xl text-xs font-bold pointer-events-auto">
-                    <MapIcon className="w-3 h-3 mr-2" /> Global Logistics Grid
-                  </Badge>
-                  <div className="flex gap-2">
-                    <Badge variant="outline" className="bg-white/60 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase pointer-events-auto">Nodes: {nodes.length}</Badge>
-                    <Badge variant="outline" className="bg-white/60 backdrop-blur-md border-white/60 text-[10px] font-bold uppercase pointer-events-auto">Routes: {edges.length}</Badge>
-                  </div>
-                </div>
-
-                {/* Optimization Overlay */}
-                {isOptimizing && (
-                  <div className="absolute inset-0 z-40 bg-white/10 backdrop-blur-[2px] rounded-[2.5rem] flex items-end p-12 pointer-events-none">
+                {/* Global Overlays - Handled via AnimatePresence for cinematic effect */}
+                <AnimatePresence>
+                  {isOptimizing && (
                     <motion.div 
-                      initial={{ y: 20, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      className="w-full max-w-xl mx-auto glass p-8 rounded-[2rem] shadow-2xl pointer-events-auto"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="absolute inset-0 z-50 bg-slate-900/40 backdrop-blur-md rounded-[3rem] flex items-center justify-center p-12"
                     >
-                      <div className="flex justify-between text-xs font-bold uppercase text-primary mb-3">
-                        <span className="flex items-center gap-2"><RefreshCcw className="w-3 h-3 animate-spin" /> AI Optimization...</span>
-                        <span>{optimizationProgress}%</span>
-                      </div>
-                      <Progress value={optimizationProgress} className="h-3 rounded-full" />
-                      <p className="text-[10px] text-slate-400 mt-3 font-medium uppercase tracking-widest text-center">Reconfiguring high-friction delivery paths</p>
+                      <motion.div 
+                        initial={{ scale: 0.9, y: 20 }}
+                        animate={{ scale: 1, y: 0 }}
+                        className="w-full max-w-xl glass p-10 rounded-[3rem] shadow-2xl border-white/20"
+                      >
+                        <div className="flex flex-col items-center text-center">
+                          <div className="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center mb-6">
+                            <RefreshCcw className="w-10 h-10 text-primary animate-spin" />
+                          </div>
+                          <h2 className="text-2xl font-bold text-white mb-2 font-headline uppercase tracking-widest">{optimizationStage}</h2>
+                          <p className="text-white/60 text-sm mb-8 font-medium">FlowSense Neural Optimization Engine Active</p>
+                          
+                          <div className="w-full space-y-2">
+                            <div className="flex justify-between text-[10px] font-bold text-white/40 uppercase tracking-widest">
+                              <span>Computing Delta</span>
+                              <span>{optimizationProgress}%</span>
+                            </div>
+                            <Progress value={optimizationProgress} className="h-2 rounded-full bg-white/10" />
+                          </div>
+                        </div>
+                      </motion.div>
                     </motion.div>
-                  </div>
-                )}
+                  )}
+                </AnimatePresence>
 
-                {/* Sidebar Insight Triggers (Floating Stack) */}
+                {/* Floating Insight Triggers */}
                 <div className="absolute top-6 right-6 z-20 flex flex-col gap-4">
-                  {/* Actionable Intelligence Trigger */}
                   <Sheet>
                     <SheetTrigger asChild>
                       <Button size="icon" className="w-14 h-14 rounded-2xl bg-white shadow-2xl hover:scale-105 transition-all text-primary border-none">
@@ -108,13 +115,11 @@ export default function FlowSenseApp() {
                           onApply={updateEdgeCapacity}
                           onPreview={setPreviewRecId}
                           loading={isOptimizing}
-                          optimizationStats={optimizationStats}
                         />
                       </div>
                     </SheetContent>
                   </Sheet>
 
-                  {/* Network Navigation Trigger */}
                   <Sheet open={isNavOpen} onOpenChange={setIsNavOpen}>
                     <SheetTrigger asChild>
                       <Button size="icon" className="w-14 h-14 rounded-2xl bg-white shadow-2xl hover:scale-105 transition-all text-slate-600 border-none">
@@ -137,7 +142,7 @@ export default function FlowSenseApp() {
                 </div>
               </div>
 
-              {/* Bottom Control Dock - Repositioned to the right */}
+              {/* Bottom Control Dock */}
               <ControlDock 
                 onAutoOptimize={autoOptimize}
                 isOptimizing={isOptimizing}
@@ -145,16 +150,25 @@ export default function FlowSenseApp() {
                 onToggleHeatmap={() => setIsHeatmap(!isHeatmap)}
               />
 
+              {/* Post-Optimization Report */}
+              <AnimatePresence>
+                {optimizationReport && (
+                  <OptimizationReportModal 
+                    report={optimizationReport} 
+                    onClose={() => setOptimizationReport(null)} 
+                  />
+                )}
+              </AnimatePresence>
+
               {/* System Hub (Metrics) */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Vitals Column */}
                 <Card className="glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80">
                   <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
                     <Activity className="w-4 h-4 text-primary" /> Network Vitals
                   </h3>
                   <div className="flex flex-col items-center">
                     <HealthFlower 
-                      efficiency={theoreticalPotential > 0 ? 1 - (efficiencyGap / theoreticalPotential) : 1} 
+                      efficiency={theoreticalPotential > 0 ? maxFlow / theoreticalPotential : 0} 
                       throughput={theoreticalPotential > 0 ? maxFlow / theoreticalPotential : 0} 
                       delays={minCutEdges.length > 2 ? 0.3 : 0.05} 
                       utilization={0.6} 
@@ -174,7 +188,6 @@ export default function FlowSenseApp() {
                   </div>
                 </Card>
 
-                {/* Technical Logs / Inventory Nodes */}
                 <Card className="lg:col-span-2 glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80 overflow-hidden">
                   <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
                     <BarChart3 className="w-4 h-4 text-primary" /> Optimization Engine Logs
@@ -183,17 +196,17 @@ export default function FlowSenseApp() {
                     <div className="p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100/50">
                       <p className="text-[10px] font-bold text-indigo-400 uppercase mb-2">Algorithm</p>
                       <p className="text-xs font-medium text-indigo-900 leading-relaxed">
-                        Edmonds-Karp implementation of the Ford-Fulkerson method. Guaranteed polynomial time complexity O(VE²). Analyzing source capacity nodes {nodes.length} against demand.
+                        Continuous min-cut theorem analysis active. AI agent is monitoring {edges.length} transportation routes for structural friction points and single points of failure.
                       </p>
                     </div>
                     <div className="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100/50">
-                      <p className="text-[10px] font-bold text-emerald-400 uppercase mb-2">Network Health</p>
+                      <p className="text-[10px] font-bold text-emerald-400 uppercase mb-2">Logistics Health</p>
                       <p className="text-xs font-medium text-emerald-900 leading-relaxed">
-                        Min-cut theorem analysis confirms {minCutEdges.length} critical congestion points. Throughput is at {theoreticalPotential > 0 ? Math.round((maxFlow/theoreticalPotential)*100) : 0}% of theoretical capacity.
+                        Currently operating at {theoreticalPotential > 0 ? Math.round((maxFlow/theoreticalPotential)*100) : 0}% efficiency. Optimization engine recommends capacity relief at critical source hubs.
                       </p>
                     </div>
                     <div className="p-5 bg-slate-50/50 rounded-2xl border border-slate-100/50">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Inventory Nodes</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Active Topology</p>
                       <div className="flex gap-2 flex-wrap">
                         {nodes.map(n => (
                           <Badge key={n.id} variant="secondary" className="text-[9px] bg-white border-slate-100">{n.name}</Badge>
@@ -208,6 +221,112 @@ export default function FlowSenseApp() {
         )}
       </AnimatePresence>
     </main>
+  );
+}
+
+function OptimizationReportModal({ report, onClose }: { report: OptimizationReport, onClose: () => void }) {
+  return (
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xl flex items-center justify-center p-6"
+    >
+      <motion.div 
+        initial={{ scale: 0.95, y: 30 }}
+        animate={{ scale: 1, y: 0 }}
+        className="w-full max-w-4xl bg-white rounded-[3rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      >
+        <div className="bg-primary p-10 text-white flex justify-between items-center">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <ShieldCheck className="w-8 h-8" />
+              <h2 className="text-3xl font-headline font-bold">Optimization Success</h2>
+            </div>
+            <p className="text-white/80 font-medium">Logistics efficiency has been maximized.</p>
+          </div>
+          <Button onClick={onClose} variant="secondary" className="rounded-2xl px-8 h-12 font-bold bg-white text-primary hover:bg-white/90">Dismiss Report</Button>
+        </div>
+
+        <ScrollArea className="flex-1 p-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            <div>
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-6">Performance Improvements</h3>
+              <div className="space-y-6">
+                <ReportMetric 
+                  label="Network Throughput" 
+                  before={report.before.throughput} 
+                  after={report.after.throughput} 
+                  unit="units/hr"
+                />
+                <ReportMetric 
+                  label="System Efficiency" 
+                  before={report.before.efficiency} 
+                  after={report.after.efficiency} 
+                  unit="%"
+                />
+                <ReportMetric 
+                  label="Critical Bottlenecks" 
+                  before={report.before.bottlenecks} 
+                  after={report.after.bottlenecks} 
+                  inverse
+                />
+                <ReportMetric 
+                  label="Average Delivery Delay" 
+                  before={report.before.delay} 
+                  after={report.after.delay} 
+                  unit="min"
+                  inverse
+                />
+              </div>
+            </div>
+
+            <div className="space-y-10">
+              <div>
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-6">AI Engineering Rationale</h3>
+                <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
+                  <p className="text-sm text-slate-600 leading-relaxed font-medium italic">
+                    "{report.reasoning}"
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-6">Modifications Performed</h3>
+                <div className="space-y-3">
+                  {report.changes.map((change, i) => (
+                    <div key={i} className="flex items-start gap-3 p-4 bg-white border border-slate-100 rounded-2xl">
+                      <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center text-[10px] font-bold shrink-0">{i+1}</span>
+                      <p className="text-[11px] font-bold text-slate-700">{change}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </ScrollArea>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function ReportMetric({ label, before, after, unit = "", inverse = false }: any) {
+  const isImprovement = inverse ? after < before : after > before;
+  return (
+    <div className="p-6 bg-slate-50/50 rounded-[2rem] border border-slate-100">
+      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">{label}</p>
+      <div className="flex items-end justify-between">
+        <div className="flex items-center gap-4">
+          <span className="text-xl font-bold text-slate-400">{before}{unit}</span>
+          <ArrowRight className="w-4 h-4 text-slate-300" />
+          <span className="text-3xl font-headline font-bold text-slate-900">{after}{unit}</span>
+        </div>
+        <Badge className={`px-4 py-1.5 rounded-full ${isImprovement ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-600'} border-none text-[10px] font-bold`}>
+          {isImprovement ? <TrendingUp className="w-3 h-3 mr-1" /> : null}
+          {Math.round(Math.abs((after - before) / (before || 1)) * 100)}% Change
+        </Badge>
+      </div>
+    </div>
   );
 }
 
@@ -248,11 +367,11 @@ function SimulationHeader({ onReset }: { onReset: () => void }) {
 
 function ControlDock({ onAutoOptimize, isOptimizing, isHeatmap, onToggleHeatmap }: any) {
   return (
-    <div className="sticky bottom-8 right-8 z-50 w-full flex justify-end px-6 pointer-events-none">
-      <Card className="glass p-4 rounded-[2.5rem] border-none shadow-2xl flex items-center gap-4 bg-white/90 pointer-events-auto">
+    <div className="sticky bottom-8 right-8 z-[60] w-full flex justify-end px-6 pointer-events-none">
+      <Card className="glass p-4 rounded-[2.5rem] border-none shadow-2xl flex items-center gap-4 bg-white/90 pointer-events-auto border-primary/10">
         <div className="flex items-center gap-2 px-6 border-r border-slate-200">
            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-           <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Engine: Active</span>
+           <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Neural Engine: Active</span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -267,10 +386,10 @@ function ControlDock({ onAutoOptimize, isOptimizing, isHeatmap, onToggleHeatmap 
           <Button 
             onClick={onAutoOptimize}
             disabled={isOptimizing}
-            className="rounded-2xl px-10 h-14 bg-primary text-white font-bold hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/25 text-base border-none min-w-[200px]"
+            className="rounded-2xl px-12 h-14 bg-primary text-white font-bold hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/25 text-base border-none min-w-[240px] group"
           >
-            {isOptimizing ? <RefreshCcw className="w-5 h-5 animate-spin mr-3" /> : <Play className="w-5 h-5 mr-3" />}
-            {isOptimizing ? "Optimizing..." : "Auto-Optimize"}
+            {isOptimizing ? <RefreshCcw className="w-5 h-5 animate-spin mr-3" /> : <Zap className="w-5 h-5 mr-3 group-hover:animate-pulse" />}
+            {isOptimizing ? "Analyzing Network..." : "Auto-Optimize Network"}
           </Button>
         </div>
       </Card>
@@ -286,7 +405,6 @@ function LandingPage({ onStart }: { onStart: () => void }) {
       exit={{ opacity: 0, scale: 1.05, filter: 'blur(20px)' }}
       className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-black"
     >
-      {/* Spline Background */}
       <div className="absolute inset-0 pointer-events-none">
         <iframe 
           src="https://my.spline.design/flowingribbon-TRPznxlh1vtqmDV2W4g4ecpW/" 
@@ -297,7 +415,6 @@ function LandingPage({ onStart }: { onStart: () => void }) {
         />
       </div>
 
-      {/* Grey Layer Overlay */}
       <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-[2px]" />
 
       <div className="z-10 text-center px-6 max-w-4xl p-16 rounded-[4rem]">
