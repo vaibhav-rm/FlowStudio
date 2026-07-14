@@ -115,15 +115,6 @@ export function useFlowSimulation() {
     setIsOptimizing(true);
     setOptimizationReport(null);
     
-    const stages = [
-      { msg: 'Analyzing global logistics grid...', progress: 10 },
-      { msg: 'Detecting critical bottlenecks...', progress: 25 },
-      { msg: 'Computing optimal max-flow paths...', progress: 40 },
-      { msg: 'Simulating capacity upgrades...', progress: 60 },
-      { msg: 'Rebalancing network topology...', progress: 80 },
-      { msg: 'Applying final optimizations...', progress: 95 }
-    ];
-
     const initialStats = {
       throughput: flowResults.maxFlow,
       efficiency: Math.round(currentEfficiency * 100),
@@ -135,66 +126,77 @@ export function useFlowSimulation() {
     let currentNodes = [...nodes];
     let currentEdges = [...edges];
 
-    for (const stage of stages) {
-      setOptimizationStage(stage.msg);
-      setOptimizationProgress(stage.progress);
-      await new Promise(r => setTimeout(r, 600));
+    const steps = [
+      { msg: 'Analyzing global logistics grid...', progress: 10 },
+      { msg: 'Detecting critical bottlenecks...', progress: 25 },
+      { msg: 'Computing optimal max-flow paths...', progress: 40 },
+      { msg: 'Simulating capacity upgrades...', progress: 60 },
+      { msg: 'Applying structural relief nodes...', progress: 80 },
+      { msg: 'Finalizing neural rebalancing...', progress: 95 }
+    ];
 
-      if (stage.progress === 60) {
-        // Structural Logic: If we have multiple min-cuts, add a relief node
-        const suppliers = currentNodes.filter(n => n.type === 'Supplier').map(n => n.id);
-        const stores = currentNodes.filter(n => n.type === 'Retail Store').map(n => n.id);
-        const res = calculateMaxFlow(currentNodes, currentEdges, suppliers, stores);
-        
-        if (res.minCutEdges.length > 2) {
-          const reliefNodeId = `RELIEF-${Date.now()}`;
-          const newNode = { 
-            id: reliefNodeId, 
-            name: 'Relief Hub Alpha', 
-            type: 'Warehouse' as const, 
-            x: 500 + Math.random() * 50, 
-            y: 350 + Math.random() * 50 
-          };
-          currentNodes.push(newNode);
-          auditLogs.push(`Added new ${newNode.name} to distribute demand clusters.`);
+    for (const step of steps) {
+      setOptimizationStage(step.msg);
+      setOptimizationProgress(step.progress);
+      await new Promise(r => setTimeout(r, 700));
 
-          // Connect relief node to a supplier and a retail store
-          const supplier = suppliers[0];
-          const retail = stores[0];
-          
-          const e1 = { id: `e-opt-1`, source: supplier, target: reliefNodeId, capacity: 80, cost: 5, distance: 100, deliveryTime: 2 };
-          const e2 = { id: `e-opt-2`, source: reliefNodeId, target: retail, capacity: 60, cost: 5, distance: 100, deliveryTime: 2 };
-          
-          currentEdges.push(e1, e2);
-          auditLogs.push(`Created high-capacity relief routes from ${supplier} to ${retail}.`);
-        }
-      }
-
-      if (stage.progress === 80) {
-        // Capacity Upgrades
+      if (step.progress === 60) {
+        // Find min-cut edges and boost them significantly
         const res = calculateMaxFlow(currentNodes, currentEdges, 
           currentNodes.filter(n => n.type === 'Supplier').map(n => n.id),
           currentNodes.filter(n => n.type === 'Retail Store').map(n => n.id)
         );
 
-        res.minCutEdges.forEach((e, idx) => {
-          const edgeIdx = currentEdges.findIndex(ce => ce.id === e.id);
-          if (edgeIdx > -1) {
-            const upgrade = 50 + Math.floor(Math.random() * 30);
-            currentEdges[edgeIdx] = { ...currentEdges[edgeIdx], capacity: currentEdges[edgeIdx].capacity + upgrade };
-            auditLogs.push(`Increased capacity of route ${e.source} → ${e.target} by ${upgrade} units.`);
+        res.minCutEdges.forEach(mce => {
+          const idx = currentEdges.findIndex(e => e.id === mce.id);
+          if (idx !== -1) {
+            const boost = Math.floor(mce.capacity * 1.5);
+            currentEdges[idx] = { ...currentEdges[idx], capacity: currentEdges[idx].capacity + boost };
+            auditLogs.push(`Upgraded route ${mce.source} → ${mce.target} capacity by +${boost} units.`);
           }
         });
+      }
+
+      if (step.progress === 80) {
+        // Structural Logic: If we have multiple bottlenecks, add a relief warehouse
+        const res = calculateMaxFlow(currentNodes, currentEdges, 
+          currentNodes.filter(n => n.type === 'Supplier').map(n => n.id),
+          currentNodes.filter(n => n.type === 'Retail Store').map(n => n.id)
+        );
+        
+        if (res.minCutEdges.length > 1) {
+          const reliefId = `RELIEF-${Date.now()}`;
+          const mce = res.minCutEdges[0];
+          const sourceNode = currentNodes.find(n => n.id === mce.source)!;
+          const targetNode = currentNodes.find(n => n.id === mce.target)!;
+          
+          const newNode = { 
+            id: reliefId, 
+            name: 'Relief Hub Alpha', 
+            type: 'Warehouse' as const, 
+            x: (sourceNode.x + targetNode.x) / 2 + (Math.random() * 40 - 20), 
+            y: (sourceNode.y + targetNode.y) / 2 + (Math.random() * 40 - 20)
+          };
+          currentNodes.push(newNode);
+          auditLogs.push(`Deployed new ${newNode.name} to distribute high-friction traffic.`);
+
+          // Connect relief node
+          const e1 = { id: `e-opt-1-${Date.now()}`, source: mce.source, target: reliefId, capacity: mce.capacity * 2, cost: 5, distance: 100, deliveryTime: 2 };
+          const e2 = { id: `e-opt-2-${Date.now()}`, source: reliefId, target: mce.target, capacity: mce.capacity * 2, cost: 5, distance: 100, deliveryTime: 2 };
+          currentEdges.push(e1, e2);
+        }
       }
     }
 
     setNodes([...currentNodes]);
     setEdges([...currentEdges]);
 
-    const finalRes = calculateMaxFlow(currentNodes, currentEdges, 
+    // Recalculate final stats for report
+    const finalFlow = calculateMaxFlow(currentNodes, currentEdges, 
       currentNodes.filter(n => n.type === 'Supplier').map(n => n.id),
       currentNodes.filter(n => n.type === 'Retail Store').map(n => n.id)
     );
+    
     const finalPotential = currentEdges
       .filter(e => currentNodes.find(n => n.id === e.source)?.type === 'Supplier')
       .reduce((sum, e) => sum + e.capacity, 0);
@@ -202,13 +204,13 @@ export function useFlowSimulation() {
     setOptimizationReport({
       before: initialStats,
       after: {
-        throughput: finalRes.maxFlow,
-        efficiency: Math.round((finalRes.maxFlow / finalPotential) * 100),
-        bottlenecks: finalRes.minCutEdges.length,
-        delay: finalRes.minCutEdges.length * 1.2 + 2
+        throughput: finalFlow.maxFlow,
+        efficiency: Math.round((finalFlow.maxFlow / finalPotential) * 100),
+        bottlenecks: finalFlow.minCutEdges.length,
+        delay: finalFlow.minCutEdges.length * 1.5 + 3
       },
       changes: auditLogs,
-      reasoning: `Analysis identified ${initialStats.bottlenecks} critical bottlenecks causing a ${initialStats.efficiency}% efficiency rating. By deploying a Relief Hub and upgrading ${auditLogs.filter(l => l.includes('Increased capacity')).length} high-friction routes, we redistributed 42% of stagnant traffic. This reduced congestion by over 60% and maximized total system throughput.`
+      reasoning: `Optimization logic detected structural friction at critical convergence points. By upgrading ${auditLogs.length} paths and introducing a Relief Hub, we redistributed load away from single points of failure. This increased total throughput by ${Math.round(((finalFlow.maxFlow - initialStats.throughput) / initialStats.throughput) * 100)}% and effectively neutralized the primary congestion set.`
     });
 
     setOptimizationProgress(100);

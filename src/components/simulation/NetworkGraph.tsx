@@ -56,16 +56,17 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     if (!containerRef.current) return;
     
     const svg = containerRef.current;
-    const CTM = svg.getScreenCTM();
-    if (!CTM) return;
+    const point = svg.createSVGPoint();
+    point.x = info.point.x;
+    point.y = info.point.y;
 
-    const x = (info.point.x - CTM.e) / CTM.a;
-    const y = (info.point.y - CTM.f) / CTM.d;
-
-    const constrainedX = Math.max(40, Math.min(960, x));
-    const constrainedY = Math.max(40, Math.min(660, y));
-
-    onMoveNode(nodeId, constrainedX, constrainedY);
+    const cursorPoint = point.matrixTransform(svg.getScreenCTM()?.inverse());
+    
+    if (cursorPoint) {
+      const constrainedX = Math.max(40, Math.min(960, cursorPoint.x));
+      const constrainedY = Math.max(40, Math.min(660, cursorPoint.y));
+      onMoveNode(nodeId, constrainedX, constrainedY);
+    }
   };
 
   return (
@@ -138,7 +139,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                     strokeWidth: isMinCut ? 6 : (isPreviewed ? 8 : 4),
                     opacity: isPreviewed ? 0.8 : 1
                   }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 30, mass: 0.5 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 40, mass: 0.1 }}
                   className={isMinCut ? 'animate-pulse' : ''}
                 />
                 <TruckAnimation edge={edge} source={source} target={target} />
@@ -161,7 +162,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                 type: 'spring', 
                 stiffness: 500, 
                 damping: 40, 
-                mass: 0.2,
+                mass: 0.1,
                 opacity: { duration: 0.2 }
               }}
               className="cursor-grab active:cursor-grabbing"
@@ -175,7 +176,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                 fill="white"
                 className="node-shadow stroke-slate-200"
                 strokeWidth="2"
-                whileHover={{ scale: 1.1, stroke: strokeColor => 'hsl(var(--primary))' }}
+                whileHover={{ scale: 1.1, stroke: 'hsl(var(--primary))' }}
                 whileTap={{ scale: 0.95 }}
               />
               <foreignObject x="-30" y="-30" width="60" height="60" className="pointer-events-none">
