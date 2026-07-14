@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
@@ -98,6 +97,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             if (!source || !target) return null;
 
             const utilization = edge.flow ? edge.flow / edge.capacity : 0;
+            const isCongested = utilization > 0.8;
             const isMinCut = minCutEdges.some(me => me.id === edge.id);
             const isPreviewed = previewRecId === edge.id;
             
@@ -107,7 +107,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
               else if (utilization > 0.7) strokeColor = '#f59e0b';
               else if (utilization > 0.4) strokeColor = '#10b981';
               else strokeColor = '#3b82f6';
-            } else if (isMinCut) {
+            } else if (isMinCut || isCongested) {
               strokeColor = '#f43f5e';
             } else if (isPreviewed) {
               strokeColor = '#3b82f6';

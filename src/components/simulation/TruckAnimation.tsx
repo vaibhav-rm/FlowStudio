@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Edge, Node } from '@/lib/algorithms';
@@ -49,7 +48,7 @@ export const TruckAnimation: React.FC<TruckAnimationProps> = ({ edge, source, ta
               x="-7"
               y="-3.5"
               rx="1.5"
-              fill={isCongested ? '#f43f5e' : '#3b82f6'}
+              fill="#3b82f6"
               className={isCongested ? 'truck-glow' : ''}
               style={{ opacity: 0.95 }}
               animate={{
