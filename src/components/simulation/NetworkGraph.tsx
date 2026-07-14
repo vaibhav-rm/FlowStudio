@@ -59,11 +59,13 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     point.x = info.point.x;
     point.y = info.point.y;
 
+    // Direct CTM transformation ensures perfect mouse-to-SVG coordinate mapping
     const cursorPoint = point.matrixTransform(svg.getScreenCTM()?.inverse());
     
     if (cursorPoint) {
-      const constrainedX = Math.max(40, Math.min(960, cursorPoint.x));
-      const constrainedY = Math.max(40, Math.min(660, cursorPoint.y));
+      // Constraints with padding to prevent nodes leaving the viewport
+      const constrainedX = Math.max(50, Math.min(950, cursorPoint.x));
+      const constrainedY = Math.max(50, Math.min(650, cursorPoint.y));
       onMoveNode(nodeId, constrainedX, constrainedY);
     }
   };
@@ -89,46 +91,33 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         viewBox="0 0 1000 700" 
         className="w-full h-full relative z-10"
       >
+        {/* Render Edges first so they are behind nodes */}
         <AnimatePresence>
-          {/* Edges */}
           {edges.map(edge => {
             const source = nodes.find(n => n.id === edge.source);
             const target = nodes.find(n => n.id === edge.target);
             if (!source || !target) return null;
 
             const utilization = edge.flow ? edge.flow / edge.capacity : 0;
-            const isCongested = utilization > 0.8;
+            const isCongested = utilization > 0.98;
             const isMinCut = minCutEdges.some(me => me.id === edge.id);
             const isPreviewed = previewRecId === edge.id;
             
-            let strokeColor = '#94a3b8';
+            let strokeColor = '#94a3b8'; // Default grey
             if (isHeatmap) {
-              if (utilization > 0.9) strokeColor = '#f43f5e';
-              else if (utilization > 0.7) strokeColor = '#f59e0b';
-              else if (utilization > 0.4) strokeColor = '#10b981';
-              else strokeColor = '#3b82f6';
+              if (utilization > 0.9) strokeColor = '#ef4444'; // Red for congestion
+              else if (utilization > 0.7) strokeColor = '#f59e0b'; // Amber
+              else if (utilization > 0.4) strokeColor = '#10b981'; // Green
+              else strokeColor = '#3b82f6'; // Blue for low use
             } else if (isMinCut || isCongested) {
-              strokeColor = '#f43f5e';
+              strokeColor = '#ef4444'; // Strict Red for critical paths
             } else if (isPreviewed) {
               strokeColor = '#3b82f6';
             }
 
             return (
-              <motion.g 
-                key={`edge-group-${edge.id}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
+              <g key={`edge-layer-${edge.id}`}>
                 <motion.line
-                  x1={source.x}
-                  y1={source.y}
-                  x2={target.x}
-                  y2={target.y}
-                  stroke={strokeColor}
-                  strokeWidth={isMinCut ? 6 : (isPreviewed ? 8 : 4)}
-                  strokeLinecap="round"
-                  strokeOpacity={isMinCut ? 0.9 : 0.6}
                   initial={false}
                   animate={{ 
                     x1: source.x,
@@ -137,17 +126,18 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                     y2: target.y,
                     stroke: strokeColor,
                     strokeWidth: isMinCut ? 6 : (isPreviewed ? 8 : 4),
-                    opacity: isPreviewed ? 0.8 : 1
                   }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 40, mass: 0.1 }}
+                  transition={{ type: 'spring', stiffness: 1000, damping: 60, mass: 0.1 }}
+                  strokeLinecap="round"
+                  strokeOpacity={isMinCut ? 0.9 : 0.6}
                   className={isMinCut ? 'animate-pulse' : ''}
                 />
                 <TruckAnimation edge={edge} source={source} target={target} />
-              </motion.g>
+              </g>
             );
           })}
 
-          {/* Nodes */}
+          {/* Render Nodes */}
           {nodes.map(node => (
             <motion.g
               key={`node-group-${node.id}`}
@@ -157,11 +147,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
               onDrag={(e, info) => handleDrag(node.id, info)}
               initial={{ scale: 0, opacity: 0 }}
               animate={{ x: node.x, y: node.y, scale: 1, opacity: 1 }}
-              exit={{ scale: 0, opacity: 0 }}
               transition={{ 
                 type: 'spring', 
-                stiffness: 500, 
-                damping: 40, 
+                stiffness: 1000, 
+                damping: 60, 
                 mass: 0.1,
                 opacity: { duration: 0.2 }
               }}
@@ -172,22 +161,22 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
               }}
             >
               <motion.circle
-                r="30"
+                r="32"
                 fill="white"
                 className="node-shadow stroke-slate-200"
                 strokeWidth="2"
                 whileHover={{ scale: 1.1, stroke: 'hsl(var(--primary))' }}
                 whileTap={{ scale: 0.95 }}
               />
-              <foreignObject x="-30" y="-30" width="60" height="60" className="pointer-events-none">
-                <div className={`w-full h-full rounded-full flex items-center justify-center text-2xl ${nodeColors[node.type]} border-2 shadow-inner transition-transform group-hover:scale-110`}>
+              <foreignObject x="-32" y="-32" width="64" height="64" className="pointer-events-none">
+                <div className={`w-full h-full rounded-full flex items-center justify-center text-3xl ${nodeColors[node.type]} border-2 shadow-inner transition-transform`}>
                   {nodeIcons[node.type]}
                 </div>
               </foreignObject>
               <text
-                y="48"
+                y="52"
                 textAnchor="middle"
-                className="text-[10px] font-bold fill-slate-800 uppercase tracking-widest pointer-events-none drop-shadow-sm font-headline"
+                className="text-[11px] font-bold fill-slate-900 uppercase tracking-widest pointer-events-none drop-shadow-sm font-headline"
               >
                 {node.name}
               </text>

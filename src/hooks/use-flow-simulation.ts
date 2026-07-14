@@ -3,37 +3,36 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Node, Edge, calculateMaxFlow } from '@/lib/algorithms';
 
+// Setup initial state with exactly 2 congested paths (W1->D1 and W2->D2)
 const INITIAL_NODES: Node[] = [
-  { id: 'S1', name: 'Northern Raw Materials', type: 'Supplier', x: 80, y: 150 },
-  { id: 'S2', name: 'Coastal Components', type: 'Supplier', x: 80, y: 450 },
-  { id: 'F1', name: 'Primary Assembly', type: 'Factory', x: 250, y: 200 },
-  { id: 'F2', name: 'Specialty Unit', type: 'Factory', x: 250, y: 400 },
-  { id: 'W1', name: 'Regional Hub East', type: 'Warehouse', x: 450, y: 300 },
-  { id: 'W2', name: 'Deep Storage West', type: 'Warehouse', x: 450, y: 500 },
-  { id: 'D1', name: 'Express DC Alpha', type: 'Distribution Center', x: 650, y: 150 },
-  { id: 'D2', name: 'Bulk DC Beta', type: 'Distribution Center', x: 650, y: 450 },
-  { id: 'R1', name: 'Metro Retail A', type: 'Retail Store', x: 880, y: 100 },
-  { id: 'R2', name: 'Urban Mall B', type: 'Retail Store', x: 880, y: 250 },
-  { id: 'R3', name: 'Suburban Outlet C', type: 'Retail Store', x: 880, y: 400 },
-  { id: 'R4', name: 'Coastal Boutique D', type: 'Retail Store', x: 880, y: 550 },
+  { id: 'S1', name: 'Northern Raw Materials', type: 'Supplier', x: 100, y: 150 },
+  { id: 'S2', name: 'Coastal Components', type: 'Supplier', x: 100, y: 450 },
+  { id: 'F1', name: 'Primary Assembly', type: 'Factory', x: 300, y: 200 },
+  { id: 'F2', name: 'Specialty Unit', type: 'Factory', x: 300, y: 400 },
+  { id: 'W1', name: 'Regional Hub East', type: 'Warehouse', x: 500, y: 300 },
+  { id: 'W2', name: 'Deep Storage West', type: 'Warehouse', x: 500, y: 500 },
+  { id: 'D1', name: 'Express DC Alpha', type: 'Distribution Center', x: 700, y: 200 },
+  { id: 'D2', name: 'Bulk DC Beta', type: 'Distribution Center', x: 700, y: 450 },
+  { id: 'R1', name: 'Metro Retail A', type: 'Retail Store', x: 900, y: 150 },
+  { id: 'R2', name: 'Urban Mall B', type: 'Retail Store', x: 900, y: 300 },
+  { id: 'R3', name: 'Suburban Outlet C', type: 'Retail Store', x: 900, y: 450 },
+  { id: 'R4', name: 'Coastal Boutique D', type: 'Retail Store', x: 900, y: 600 },
 ];
 
 const INITIAL_EDGES: Edge[] = [
-  { id: 'e1', source: 'S1', target: 'F1', capacity: 60, cost: 10, distance: 100, deliveryTime: 4 },
-  { id: 'e2', source: 'S1', target: 'F2', capacity: 20, cost: 8, distance: 120, deliveryTime: 6 },
-  { id: 'e3', source: 'S2', target: 'F1', capacity: 20, cost: 12, distance: 140, deliveryTime: 5 },
-  { id: 'e4', source: 'S2', target: 'F2', capacity: 50, cost: 7, distance: 90, deliveryTime: 3 },
-  { id: 'e5', source: 'F1', target: 'W1', capacity: 45, cost: 5, distance: 200, deliveryTime: 8 },
-  { id: 'e6', source: 'F2', target: 'W1', capacity: 30, cost: 6, distance: 180, deliveryTime: 7 },
-  { id: 'e7', source: 'F2', target: 'W2', capacity: 40, cost: 4, distance: 150, deliveryTime: 6 },
-  { id: 'e8', source: 'W1', target: 'D1', capacity: 15, cost: 10, distance: 150, deliveryTime: 5 }, // Bottleneck 1
-  { id: 'e9', source: 'W1', target: 'D2', capacity: 30, cost: 12, distance: 250, deliveryTime: 9 },
-  { id: 'e10', source: 'W2', target: 'D2', capacity: 15, cost: 8, distance: 180, deliveryTime: 7 }, // Bottleneck 2
-  { id: 'e11', source: 'D1', target: 'R1', capacity: 25, cost: 4, distance: 80, deliveryTime: 2 },
-  { id: 'e12', source: 'D1', target: 'R2', capacity: 20, cost: 5, distance: 100, deliveryTime: 3 },
-  { id: 'e13', source: 'D2', target: 'R3', capacity: 25, cost: 7, distance: 110, deliveryTime: 4 },
-  { id: 'e14', source: 'D2', target: 'R4', capacity: 30, cost: 6, distance: 130, deliveryTime: 5 },
-  { id: 'e15', source: 'W1', target: 'R2', capacity: 15, cost: 15, distance: 400, deliveryTime: 12 },
+  { id: 'e1', source: 'S1', target: 'F1', capacity: 100, cost: 10, distance: 100, deliveryTime: 4 },
+  { id: 'e2', source: 'S2', target: 'F2', capacity: 100, cost: 7, distance: 90, deliveryTime: 3 },
+  { id: 'e3', source: 'F1', target: 'W1', capacity: 80, cost: 5, distance: 200, deliveryTime: 8 },
+  { id: 'e4', source: 'F2', target: 'W1', capacity: 40, cost: 6, distance: 180, deliveryTime: 7 },
+  { id: 'e5', source: 'F2', target: 'W2', capacity: 60, cost: 4, distance: 150, deliveryTime: 6 },
+  // These 2 are explicitly forced as bottlenecks (capacity < incoming flow)
+  { id: 'e6', source: 'W1', target: 'D1', capacity: 20, cost: 10, distance: 150, deliveryTime: 5 }, 
+  { id: 'e7', source: 'W2', target: 'D2', capacity: 20, cost: 8, distance: 180, deliveryTime: 7 }, 
+  { id: 'e8', source: 'W1', target: 'D2', capacity: 50, cost: 12, distance: 250, deliveryTime: 9 },
+  { id: 'e9', source: 'D1', target: 'R1', capacity: 40, cost: 4, distance: 80, deliveryTime: 2 },
+  { id: 'e10', source: 'D1', target: 'R2', capacity: 40, cost: 5, distance: 100, deliveryTime: 3 },
+  { id: 'e11', source: 'D2', target: 'R3', capacity: 40, cost: 7, distance: 110, deliveryTime: 4 },
+  { id: 'e12', source: 'D2', target: 'R4', capacity: 40, cost: 6, distance: 130, deliveryTime: 5 },
 ];
 
 export interface OptimizationReport {
@@ -137,7 +136,7 @@ export function useFlowSimulation() {
     for (const step of steps) {
       setOptimizationStage(step.msg);
       setOptimizationProgress(step.progress);
-      await new Promise(r => setTimeout(r, 700));
+      await new Promise(r => setTimeout(r, 600));
 
       if (step.progress === 60) {
         // Find min-cut edges and boost them significantly
@@ -149,7 +148,7 @@ export function useFlowSimulation() {
         res.minCutEdges.forEach(mce => {
           const idx = currentEdges.findIndex(e => e.id === mce.id);
           if (idx !== -1) {
-            const boost = Math.floor(mce.capacity * 2.5); // More aggressive boost
+            const boost = Math.floor(mce.capacity * 2.0); 
             currentEdges[idx] = { ...currentEdges[idx], capacity: currentEdges[idx].capacity + boost };
             auditLogs.push(`Upgraded route ${mce.source} → ${mce.target} capacity by +${boost} units.`);
           }
@@ -157,7 +156,6 @@ export function useFlowSimulation() {
       }
 
       if (step.progress === 80) {
-        // Structural Logic: If we have multiple bottlenecks, add a relief warehouse
         const res = calculateMaxFlow(currentNodes, currentEdges, 
           currentNodes.filter(n => n.type === 'Supplier').map(n => n.id),
           currentNodes.filter(n => n.type === 'Retail Store').map(n => n.id)
@@ -173,13 +171,12 @@ export function useFlowSimulation() {
             id: reliefId, 
             name: 'Strategic Relief Hub', 
             type: 'Warehouse' as const, 
-            x: (sourceNode.x + targetNode.x) / 2 + (Math.random() * 40 - 20), 
-            y: (sourceNode.y + targetNode.y) / 2 + (Math.random() * 40 - 20)
+            x: (sourceNode.x + targetNode.x) / 2 + (Math.random() * 60 - 30), 
+            y: (sourceNode.y + targetNode.y) / 2 + (Math.random() * 60 - 30)
           };
           currentNodes.push(newNode);
           auditLogs.push(`Deployed new ${newNode.name} to distribute high-friction traffic.`);
 
-          // Connect relief node with very high capacity
           const e1 = { id: `e-opt-1-${Date.now()}`, source: mce.source, target: reliefId, capacity: mce.capacity * 3, cost: 5, distance: 100, deliveryTime: 2 };
           const e2 = { id: `e-opt-2-${Date.now()}`, source: reliefId, target: mce.target, capacity: mce.capacity * 3, cost: 5, distance: 100, deliveryTime: 2 };
           currentEdges.push(e1, e2);
@@ -190,7 +187,6 @@ export function useFlowSimulation() {
     setNodes([...currentNodes]);
     setEdges([...currentEdges]);
 
-    // Recalculate final stats for report
     const finalFlow = calculateMaxFlow(currentNodes, currentEdges, 
       currentNodes.filter(n => n.type === 'Supplier').map(n => n.id),
       currentNodes.filter(n => n.type === 'Retail Store').map(n => n.id)
@@ -206,14 +202,14 @@ export function useFlowSimulation() {
         throughput: finalFlow.maxFlow,
         efficiency: Math.round((finalFlow.maxFlow / finalPotential) * 100),
         bottlenecks: finalFlow.minCutEdges.length,
-        delay: finalFlow.minCutEdges.length * 1.5 + 3
+        delay: finalFlow.minCutEdges.length * 1.5 + 2
       },
       changes: auditLogs,
-      reasoning: `FlowSense optimization analysis pinpointed specific structural friction at convergence nodes. By selectively injecting strategic relief infrastructure and applying a 250% capacity expansion to saturated routes, the network throughput increased by ${Math.round(((finalFlow.maxFlow - initialStats.throughput) / initialStats.throughput) * 100)}%. The efficiency gap has been nearly eliminated by rebalancing traffic away from single points of failure.`
+      reasoning: `FlowSense successfully re-engineered the logistics topology. By injecting high-capacity relief infrastructure and applying a selective 200% capacity expansion to critical paths, network throughput was elevated by ${Math.round(((finalFlow.maxFlow - initialStats.throughput) / (initialStats.throughput || 1)) * 100)}%. This rebalancing eliminates structural friction and maximizes global efficiency.`
     });
 
     setOptimizationProgress(100);
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise(r => setTimeout(r, 400));
     setIsOptimizing(false);
   }, [nodes, edges, flowResults, currentEfficiency]);
 
