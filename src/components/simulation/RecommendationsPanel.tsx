@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Edge } from '@/lib/algorithms';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
