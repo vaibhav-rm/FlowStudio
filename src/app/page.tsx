@@ -66,7 +66,7 @@ export default function FlowSenseApp() {
                   previewRecId={previewRecId}
                 />
                 
-                {/* Global Overlays - Handled via AnimatePresence for cinematic effect */}
+                {/* Global Overlays */}
                 <AnimatePresence>
                   {isOptimizing && (
                     <motion.div 
@@ -142,7 +142,7 @@ export default function FlowSenseApp() {
                 </div>
               </div>
 
-              {/* Bottom Control Dock - Centered */}
+              {/* Bottom Control Dock - Shifted Left */}
               <ControlDock 
                 onAutoOptimize={autoOptimize}
                 isOptimizing={isOptimizing}
@@ -367,7 +367,7 @@ function SimulationHeader({ onReset }: { onReset: () => void }) {
 
 function ControlDock({ onAutoOptimize, isOptimizing, isHeatmap, onToggleHeatmap }: any) {
   return (
-    <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex justify-center w-full px-6">
+    <div className="fixed bottom-10 left-10 z-[60] pointer-events-none flex justify-start w-full px-6">
       <Card className="glass p-4 rounded-[2.5rem] border-none shadow-2xl flex items-center gap-4 bg-white/90 pointer-events-auto border-primary/10">
         <div className="flex items-center gap-2 px-6 border-r border-slate-200">
            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
