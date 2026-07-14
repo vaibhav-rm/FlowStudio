@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
@@ -27,9 +26,9 @@ const INITIAL_EDGES: Edge[] = [
   { id: 'e5', source: 'F1', target: 'W1', capacity: 45, cost: 5, distance: 200, deliveryTime: 8 },
   { id: 'e6', source: 'F2', target: 'W1', capacity: 30, cost: 6, distance: 180, deliveryTime: 7 },
   { id: 'e7', source: 'F2', target: 'W2', capacity: 40, cost: 4, distance: 150, deliveryTime: 6 },
-  { id: 'e8', source: 'W1', target: 'D1', capacity: 40, cost: 10, distance: 150, deliveryTime: 5 },
+  { id: 'e8', source: 'W1', target: 'D1', capacity: 15, cost: 10, distance: 150, deliveryTime: 5 }, // Bottleneck 1
   { id: 'e9', source: 'W1', target: 'D2', capacity: 30, cost: 12, distance: 250, deliveryTime: 9 },
-  { id: 'e10', source: 'W2', target: 'D2', capacity: 35, cost: 8, distance: 180, deliveryTime: 7 },
+  { id: 'e10', source: 'W2', target: 'D2', capacity: 15, cost: 8, distance: 180, deliveryTime: 7 }, // Bottleneck 2
   { id: 'e11', source: 'D1', target: 'R1', capacity: 25, cost: 4, distance: 80, deliveryTime: 2 },
   { id: 'e12', source: 'D1', target: 'R2', capacity: 20, cost: 5, distance: 100, deliveryTime: 3 },
   { id: 'e13', source: 'D2', target: 'R3', capacity: 25, cost: 7, distance: 110, deliveryTime: 4 },
@@ -150,7 +149,7 @@ export function useFlowSimulation() {
         res.minCutEdges.forEach(mce => {
           const idx = currentEdges.findIndex(e => e.id === mce.id);
           if (idx !== -1) {
-            const boost = Math.floor(mce.capacity * 1.5);
+            const boost = Math.floor(mce.capacity * 2.5); // More aggressive boost
             currentEdges[idx] = { ...currentEdges[idx], capacity: currentEdges[idx].capacity + boost };
             auditLogs.push(`Upgraded route ${mce.source} → ${mce.target} capacity by +${boost} units.`);
           }
@@ -164,7 +163,7 @@ export function useFlowSimulation() {
           currentNodes.filter(n => n.type === 'Retail Store').map(n => n.id)
         );
         
-        if (res.minCutEdges.length > 1) {
+        if (res.minCutEdges.length >= 1) {
           const reliefId = `RELIEF-${Date.now()}`;
           const mce = res.minCutEdges[0];
           const sourceNode = currentNodes.find(n => n.id === mce.source)!;
@@ -172,7 +171,7 @@ export function useFlowSimulation() {
           
           const newNode = { 
             id: reliefId, 
-            name: 'Relief Hub Alpha', 
+            name: 'Strategic Relief Hub', 
             type: 'Warehouse' as const, 
             x: (sourceNode.x + targetNode.x) / 2 + (Math.random() * 40 - 20), 
             y: (sourceNode.y + targetNode.y) / 2 + (Math.random() * 40 - 20)
@@ -180,9 +179,9 @@ export function useFlowSimulation() {
           currentNodes.push(newNode);
           auditLogs.push(`Deployed new ${newNode.name} to distribute high-friction traffic.`);
 
-          // Connect relief node
-          const e1 = { id: `e-opt-1-${Date.now()}`, source: mce.source, target: reliefId, capacity: mce.capacity * 2, cost: 5, distance: 100, deliveryTime: 2 };
-          const e2 = { id: `e-opt-2-${Date.now()}`, source: reliefId, target: mce.target, capacity: mce.capacity * 2, cost: 5, distance: 100, deliveryTime: 2 };
+          // Connect relief node with very high capacity
+          const e1 = { id: `e-opt-1-${Date.now()}`, source: mce.source, target: reliefId, capacity: mce.capacity * 3, cost: 5, distance: 100, deliveryTime: 2 };
+          const e2 = { id: `e-opt-2-${Date.now()}`, source: reliefId, target: mce.target, capacity: mce.capacity * 3, cost: 5, distance: 100, deliveryTime: 2 };
           currentEdges.push(e1, e2);
         }
       }
@@ -210,7 +209,7 @@ export function useFlowSimulation() {
         delay: finalFlow.minCutEdges.length * 1.5 + 3
       },
       changes: auditLogs,
-      reasoning: `Optimization logic detected structural friction at critical convergence points. By upgrading ${auditLogs.length} paths and introducing a Relief Hub, we redistributed load away from single points of failure. This increased total throughput by ${Math.round(((finalFlow.maxFlow - initialStats.throughput) / initialStats.throughput) * 100)}% and effectively neutralized the primary congestion set.`
+      reasoning: `FlowSense optimization analysis pinpointed specific structural friction at convergence nodes. By selectively injecting strategic relief infrastructure and applying a 250% capacity expansion to saturated routes, the network throughput increased by ${Math.round(((finalFlow.maxFlow - initialStats.throughput) / initialStats.throughput) * 100)}%. The efficiency gap has been nearly eliminated by rebalancing traffic away from single points of failure.`
     });
 
     setOptimizationProgress(100);
