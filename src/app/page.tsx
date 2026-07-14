@@ -142,7 +142,7 @@ export default function FlowSenseApp() {
                 </div>
               </div>
 
-              {/* Bottom Control Dock */}
+              {/* Bottom Control Dock - Centered */}
               <ControlDock 
                 onAutoOptimize={autoOptimize}
                 isOptimizing={isOptimizing}
@@ -161,7 +161,7 @@ export default function FlowSenseApp() {
               </AnimatePresence>
 
               {/* System Hub (Metrics) */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
                 <Card className="glass p-8 rounded-[2.5rem] border-none shadow-lg bg-white/80">
                   <h3 className="text-sm font-bold mb-8 flex items-center gap-2 uppercase tracking-widest text-slate-400">
                     <Activity className="w-4 h-4 text-primary" /> Network Vitals
@@ -367,7 +367,7 @@ function SimulationHeader({ onReset }: { onReset: () => void }) {
 
 function ControlDock({ onAutoOptimize, isOptimizing, isHeatmap, onToggleHeatmap }: any) {
   return (
-    <div className="sticky bottom-8 right-8 z-[60] w-full flex justify-end px-6 pointer-events-none">
+    <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex justify-center w-full px-6">
       <Card className="glass p-4 rounded-[2.5rem] border-none shadow-2xl flex items-center gap-4 bg-white/90 pointer-events-auto border-primary/10">
         <div className="flex items-center gap-2 px-6 border-r border-slate-200">
            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
