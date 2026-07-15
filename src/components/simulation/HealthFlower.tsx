@@ -15,10 +15,10 @@ export const HealthFlower: React.FC<HealthFlowerProps> = ({
   utilization 
 }) => {
   const petals = [
-    { label: 'Throughput', value: throughput, color: '#D9F0FF' },
-    { label: 'Speed', value: 1 - delays, color: '#E9E2FF' },
-    { label: 'Utilization', value: utilization, color: '#DFF7E3' },
-    { label: 'Capacity', value: efficiency, color: '#FFF7D6' },
+    { label: 'Throughput', value: Math.max(0, Math.min(1, throughput)), color: '#D9F0FF' },
+    { label: 'Speed', value: Math.max(0, Math.min(1, 1 - delays)), color: '#E9E2FF' },
+    { label: 'Utilization', value: Math.max(0, Math.min(1, utilization)), color: '#DFF7E3' },
+    { label: 'Capacity', value: Math.max(0, Math.min(1, efficiency)), color: '#FFF7D6' },
     { label: 'Reliability', value: 0.9, color: '#FFE6D8' },
   ];
 
@@ -35,16 +35,21 @@ export const HealthFlower: React.FC<HealthFlowerProps> = ({
               fill={petal.color}
               initial={false}
               animate={{
-                rotate: angle,
                 scale: scale,
                 opacity: 0.7 + petal.value * 0.3
               }}
               transition={{ type: 'spring', stiffness: 50 }}
-              style={{ originX: '100px', originY: '100px' }}
+              // Use SVG transform directly via style — framer-motion's rotate + SVG origin
+              // must be set as a CSS transform-origin on the element, not as separate x/y props
+              style={{ 
+                rotate: angle,
+                originX: '100px', 
+                originY: '100px',
+              }}
             />
           );
         })}
-        <circle cx="100" cy="100" r="15" fill="#FAFAFA" className="shadow-sm" />
+        <circle cx="100" cy="100" r="15" fill="#FAFAFA" />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
         <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Health</span>

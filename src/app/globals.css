@@ -95,3 +95,28 @@
 ::-webkit-scrollbar-thumb {
   @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors;
 }
+
+.node-shadow-dijkstra {
+  filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.55));
+}
+
+.node-shadow-ek {
+  filter: drop-shadow(0 0 12px rgba(6, 182, 212, 0.7));
+}
+
+.node-shadow-mst {
+  filter: drop-shadow(0 0 12px rgba(234, 179, 8, 0.7));
+}
+
+@keyframes mst-dash {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
+.mst-backbone-line {
+  stroke-dasharray: 8, 8;
+  animation: mst-dash 10s linear infinite;
+}
+
+

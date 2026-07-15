@@ -149,6 +149,12 @@ export function AppSidebar({ nodes, edges, onAddNode, onAddEdge, selectedNodeId,
                 </div>
               </button>
             ))}
+            {filteredNodes.length === 0 && (
+              <div className="p-10 text-center bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
+                <Search className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                <p className="text-xs font-bold text-slate-400">No nodes match your search</p>
+              </div>
+            )}
           </div>
         )}
       </ScrollArea>
@@ -162,11 +168,25 @@ export function AppSidebar({ nodes, edges, onAddNode, onAddEdge, selectedNodeId,
 }
 
 function AddNodeDialog({ onAdd }: { onAdd: (node: Omit<Node, 'id'>) => void }) {
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<Node['type']>('Warehouse');
+  const [error, setError] = useState('');
+
+  const handleDeploy = () => {
+    if (!name.trim()) {
+      setError('Node label is required.');
+      return;
+    }
+    onAdd({ name: name.trim(), type, x: 500, y: 350 });
+    setName('');
+    setType('Warehouse');
+    setError('');
+    setOpen(false);
+  };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setError(''); }}>
       <DialogTrigger asChild>
         <Button variant="outline" className="w-full rounded-2xl h-14 text-xs font-bold uppercase border-slate-200 bg-slate-50 hover:bg-white transition-all">
           <Plus className="w-4 h-4 mr-2" /> Add Node
@@ -179,7 +199,14 @@ function AddNodeDialog({ onAdd }: { onAdd: (node: Omit<Node, 'id'>) => void }) {
         <div className="space-y-6 py-6">
           <div className="space-y-3">
             <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Node Label</Label>
-            <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Central Warehouse Gamma" className="h-12 rounded-xl bg-slate-50 border-slate-100" />
+            <Input 
+              value={name} 
+              onChange={e => { setName(e.target.value); setError(''); }} 
+              placeholder="e.g. Central Warehouse Gamma" 
+              className="h-12 rounded-xl bg-slate-50 border-slate-100"
+              onKeyDown={e => e.key === 'Enter' && handleDeploy()}
+            />
+            {error && <p className="text-xs text-rose-500 font-medium">{error}</p>}
           </div>
           <div className="space-y-3">
             <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Operational Type</Label>
@@ -198,10 +225,7 @@ function AddNodeDialog({ onAdd }: { onAdd: (node: Omit<Node, 'id'>) => void }) {
           </div>
           <Button 
             className="w-full rounded-[1.25rem] h-14 bg-primary text-white font-bold text-base shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all border-none" 
-            onClick={() => {
-              onAdd({ name, type, x: 500, y: 350 });
-              setName('');
-            }}
+            onClick={handleDeploy}
           >
             Deploy Node
           </Button>
@@ -212,12 +236,36 @@ function AddNodeDialog({ onAdd }: { onAdd: (node: Omit<Node, 'id'>) => void }) {
 }
 
 function AddRouteDialog({ nodes, onAdd }: { nodes: Node[], onAdd: (edge: Omit<Edge, 'id'>) => void }) {
+  const [open, setOpen] = useState(false);
   const [source, setSource] = useState('');
   const [target, setTarget] = useState('');
   const [capacity, setCapacity] = useState('50');
+  const [error, setError] = useState('');
+
+  const handleActivate = () => {
+    if (!source) { setError('Please select a source node.'); return; }
+    if (!target) { setError('Please select a destination node.'); return; }
+    if (source === target) { setError('Source and destination must be different nodes.'); return; }
+    const cap = parseInt(capacity);
+    if (isNaN(cap) || cap <= 0) { setError('Capacity must be a positive number.'); return; }
+
+    onAdd({ 
+      source, 
+      target, 
+      capacity: cap, 
+      cost: 10, 
+      distance: 100, 
+      deliveryTime: 5 
+    });
+    setSource('');
+    setTarget('');
+    setCapacity('50');
+    setError('');
+    setOpen(false);
+  };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setError(''); }}>
       <DialogTrigger asChild>
         <Button variant="outline" className="w-full rounded-2xl h-14 text-xs font-bold uppercase border-slate-200 bg-slate-50 hover:bg-white transition-all">
           <ArrowRightLeft className="w-4 h-4 mr-2" /> Connect
@@ -231,7 +279,7 @@ function AddRouteDialog({ nodes, onAdd }: { nodes: Node[], onAdd: (edge: Omit<Ed
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-3">
               <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Source</Label>
-              <Select value={source} onValueChange={setSource}>
+              <Select value={source} onValueChange={v => { setSource(v); setError(''); }}>
                 <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-slate-100"><SelectValue placeholder="Origin" /></SelectTrigger>
                 <SelectContent className="rounded-2xl border-none shadow-xl">
                   {nodes.map(n => <SelectItem key={n.id} value={n.id}>{n.name}</SelectItem>)}
@@ -240,7 +288,7 @@ function AddRouteDialog({ nodes, onAdd }: { nodes: Node[], onAdd: (edge: Omit<Ed
             </div>
             <div className="space-y-3">
               <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Target</Label>
-              <Select value={target} onValueChange={setTarget}>
+              <Select value={target} onValueChange={v => { setTarget(v); setError(''); }}>
                 <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-slate-100"><SelectValue placeholder="Destination" /></SelectTrigger>
                 <SelectContent className="rounded-2xl border-none shadow-xl">
                   {nodes.map(n => <SelectItem key={n.id} value={n.id}>{n.name}</SelectItem>)}
@@ -248,24 +296,20 @@ function AddRouteDialog({ nodes, onAdd }: { nodes: Node[], onAdd: (edge: Omit<Ed
               </Select>
             </div>
           </div>
+          {error && <p className="text-xs text-rose-500 font-medium -mt-2">{error}</p>}
           <div className="space-y-3">
             <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Initial Capacity (units/hr)</Label>
-            <Input type="number" value={capacity} onChange={e => setCapacity(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" />
+            <Input 
+              type="number" 
+              min="1"
+              value={capacity} 
+              onChange={e => { setCapacity(e.target.value); setError(''); }} 
+              className="h-12 rounded-xl bg-slate-50 border-slate-100" 
+            />
           </div>
           <Button 
             className="w-full rounded-[1.25rem] h-14 bg-primary text-white font-bold text-base shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all border-none" 
-            onClick={() => {
-              onAdd({ 
-                source, 
-                target, 
-                capacity: parseInt(capacity), 
-                cost: 10, 
-                distance: 100, 
-                deliveryTime: 5 
-              });
-              setSource('');
-              setTarget('');
-            }}
+            onClick={handleActivate}
           >
             Activate Route
           </Button>
